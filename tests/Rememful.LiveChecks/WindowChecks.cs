@@ -68,6 +68,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
+        ClearsAll(); // last, as little is left after it
         _list.Hide();
         background.Close();
     }
@@ -694,6 +695,27 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.That(RowOf(link).Preview is ['…', ..] shown && shown.IndexOf("needle") < 20, "a word found far into a link is in view");
         search.Clear();
         _store.Remove(link);
+    }
+
+    private void ClearsAll()
+    {
+        var search = (TextBox)_list.FindName("SearchBox");
+        if (!_link.Pinned) _store.TogglePin(_link);
+        int before = _store.Items.Count;
+        _list.Delete(_store.Items.First(i => !i.Pinned));
+        _list.AskToClear();
+        Check.That(Shows("ClearBar") && _store.Items.Count == before - 1, "Clear all asks first");
+        Check.Same($"Delete all {before - 2} items? 1 pinned will stay.", ((TextBlock)_list.FindName("ClearText")).Text, "and says what will happen");
+        _list.Prepare();
+        _list.ClearAll();
+        Check.That(!Shows("ClearBar") && _store.Items.Count == before - 1, "without an answer nothing is deleted");
+        _list.AskToClear();
+        _list.ClearAll();
+        Check.That(!Shows("ClearBar") && _store.Items is [var left] && left == _link, "then only the pinned item is left");
+        _list.Undo();
+        Check.Same(1, _store.Items.Count, "nothing comes back");
+        _list.AskToClear();
+        Check.That(!Shows("ClearBar"), "with only pinned items there is nothing to ask");
     }
 
     private void PicksSeveral()

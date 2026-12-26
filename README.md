@@ -70,6 +70,7 @@ icon to pause recording, clear the history, or change settings.
   remove it.
 - Rest the mouse on an item to see its details: kind, size, program, time and folder.
 - Move the mouse past the top or bottom of the list to keep scrolling.
+- The bin at the top clears everything except pinned items. It asks first, because that cannot be undone.
 - Drag any edge or corner to resize the window. With few items it is only as high as it needs to be.
 
 ### Search
@@ -133,8 +134,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.1.2
-    git push origin main v1.1.2
+    git tag v1.1.3
+    git push origin main v1.1.3
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

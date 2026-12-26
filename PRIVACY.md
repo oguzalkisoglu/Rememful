@@ -26,6 +26,6 @@ Not every program marks passwords as private. If yours does not, add it to the l
 
 **How to delete it.**
 - One item: Delete. It is removed from the disk right away; Undo works from memory for a few seconds.
-- Everything except pinned items: "Clear history" in the tray menu.
+- Everything except pinned items: the bin at the top of the list, or "Clear all" in the tray menu.
 - Everything saved on disk: turn off "Keep history after a restart" in Settings.
 - Uninstalling keeps your history, in case you reinstall. To remove that too, delete the folder above.

@@ -148,6 +148,8 @@
                           Checked="OnGearSwitched" Unchecked="OnGearSwitched" />
             <Button x:Name="PauseButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
                     Click="OnPauseClick" />
+            <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE74D;"
+                    ToolTip="Clear all" AutomationProperties.Name="Clear all" Click="OnClearClick" />
             <TextBlock x:Name="TitleText" Text="Settings" Visibility="Collapsed" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
 
@@ -403,6 +405,17 @@
                 <Button DockPanel.Dock="Right" Content="Clear" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="12,4" Margin="0,0,8,0"
                         ToolTip="Esc" Click="OnPickClear" />
                 <TextBlock x:Name="PickText" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+
+        <Border x:Name="ClearBar" Grid.Row="4" Height="42" Padding="16,0,12,0" BorderThickness="0,1,0,0" Visibility="Collapsed"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Delete" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="14,4" ToolTip="Enter"
+                        Style="{DynamicResource AccentButtonStyle}" Click="OnClearConfirmed" />
+                <Button DockPanel.Dock="Right" Content="Cancel" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="12,4" Margin="8,0"
+                        ToolTip="Esc" Click="OnClearCancelled" />
+                <TextBlock x:Name="ClearText" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Assertive" />
             </DockPanel>
         </Border>
 

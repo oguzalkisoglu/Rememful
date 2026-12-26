@@ -178,7 +178,7 @@ public partial class PopupWindow : Window
         var look = Look.Of(_settings.Look);
         ShowBars();
         ListPage.Margin = new(0, -36, 0, 0); // beside the buttons above
-        SearchArea.Margin = new(look.ShowsKeys ? 16 : 12, 9, 76, 0);
+        SearchArea.Margin = new(look.ShowsKeys ? 16 : 12, 9, 104, 0);
         // In Clean the search text starts exactly above the text of the items.
         SearchBox.Padding = new(look.ShowsKeys ? 36 : 40, 0, 10, 0);
         SearchHint.Margin = new(look.ShowsKeys ? 39 : 43, 0, 0, 0);
@@ -389,7 +389,7 @@ public partial class PopupWindow : Window
         if (show) SettingsPage.Load(_settings);
         SettingsButton.ToolTip = show ? "Back to history" : "Settings";
         SettingsPage.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        ListPage.Visibility = PauseButton.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        ListPage.Visibility = PauseButton.Visibility = ClearButton.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         Logo.Visibility = TitleText.Visibility = SettingsPage.Visibility; // the list needs no title
         if (show) SettingsPage.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         else SearchBox.Focus();
@@ -423,6 +423,7 @@ public partial class PopupWindow : Window
         ShowSettings(false);
         EndUndo();
         EndNaming();
+        EndClearing();
         ClearPicks();
         SearchBox.Clear();
         List.SelectedIndex = -1;
@@ -554,6 +555,14 @@ public partial class PopupWindow : Window
             ShowSettings(false);
             e.Handled = true;
             return;
+        }
+        if (_clearing)
+        {
+            // Typing goes on with the search instead.
+            if (e.Key is Key.Enter or Key.Escape) e.Handled = true;
+            if (e.Key == Key.Enter && !e.IsRepeat) ClearAll();
+            else if (e.Key is not (Key.Enter or Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl or Key.System)) EndClearing();
+            if (e.Handled) return;
         }
         if (_naming != null)
         {

@@ -110,10 +110,45 @@ public partial class PopupWindow
     /// <summary>Only one of the bars below the list at a time.</summary>
     private void ShowBars()
     {
-        NameBar.Visibility = _naming != null ? Visibility.Visible : Visibility.Collapsed;
-        PickBar.Visibility = _naming == null && _picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        KeysBar.Visibility = _naming == null && _picked.Count == 0 && Look.Of(_settings.Look).ShowsKeys ? Visibility.Visible : Visibility.Collapsed;
+        var bar = _clearing ? ClearBar : _naming != null ? NameBar : _picked.Count > 0 ? PickBar
+            : Look.Of(_settings.Look).ShowsKeys ? KeysBar : null;
+        foreach (var each in new[] { ClearBar, NameBar, PickBar, KeysBar })
+            each.Visibility = each == bar ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    // ---- Clear all. It asks first, because it cannot be undone.
+
+    private bool _clearing;
+
+    internal void AskToClear()
+    {
+        EndNaming();
+        int pinned = _store.Items.Count(i => i.Pinned), others = _store.Items.Count - pinned;
+        if (others == 0) { ShowToast(pinned == 0 ? "Nothing to clear" : "Only pinned items are left"); return; }
+        ClearText.Text = (others == 1 ? "Delete 1 item?" : $"Delete all {others} items?") + (pinned > 0 ? $" {pinned} pinned will stay." : "");
+        _clearing = true;
+        ShowBars();
+    }
+
+    internal void ClearAll()
+    {
+        if (!_clearing) return;
+        EndClearing();
+        EndUndo(); // an item deleted just before must not come back either
+        _store.ClearUnpinned();
+        ShowToast("History cleared");
+    }
+
+    private void EndClearing()
+    {
+        if (!_clearing) return;
+        _clearing = false;
+        ShowBars();
+    }
+
+    private void OnClearClick(object sender, RoutedEventArgs e) { if (_clearing) EndClearing(); else AskToClear(); }
+    private void OnClearConfirmed(object sender, RoutedEventArgs e) => ClearAll();
+    private void OnClearCancelled(object sender, RoutedEventArgs e) => EndClearing();
 
     // ---- Naming an item
 
@@ -123,6 +158,7 @@ public partial class PopupWindow
     {
         StopHover();
         StopScrolling();
+        EndClearing();
         _naming = item;
         List.IsHitTestVisible = false; // the highlight stays on the item that gets the name
         NameBox.Text = item.Name ?? "";

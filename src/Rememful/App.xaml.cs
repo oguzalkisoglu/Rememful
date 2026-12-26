@@ -200,7 +200,7 @@ public partial class App : Application
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open history", null, (_, _) => _popup.Open(pasteTarget: 0));
         menu.Items.Add(_pauseItem);
-        menu.Items.Add("Clear history…", null, (_, _) => ConfirmClear());
+        menu.Items.Add("Clear all…", null, (_, _) => ConfirmClear());
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Settings…", null, (_, _) => OpenSettings());
         menu.Items.Add("Exit", null, (_, _) => Shutdown());
