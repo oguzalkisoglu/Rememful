@@ -807,7 +807,10 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     /// <summary>The searched words are so far into the text that the row starts shortly before them.</summary>
     public bool StartsLater => _start.Value > 0;
     private readonly Lazy<int> _start = new(() =>
-        MarkedText.Find(item.Text ?? "", query) is { Start: > 70 } match ? match.Start : 0);
+        MarkedText.Find(item.Text ?? "", query) is { } match && match.Start > (item.Link != null ? 30 : 70) ? match.Start : 0);
+
+    /// <summary>A link takes one line: the rest of a long one is seldom worth reading, and rows of one height are easier to scan.</summary>
+    public TextWrapping Wrapping => item.Link != null ? TextWrapping.NoWrap : TextWrapping.Wrap;
 
     /// <summary>Where the searched words are in the image, to mark them there.</summary>
     public IReadOnlyList<Rect> PlacesInImage => _places ??= item.FindInImage(query);
@@ -820,7 +823,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     {
         ClipKind.Image => $"{item.Width} × {item.Height}",
         ClipKind.Files => string.Join(", ", item.Files.Take(20).Select(NameOf)),
-        _ => OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: 30)),
+        _ => OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: item.Link != null ? 12 : 30)),
     };
 
     private static string OnOneLine(string text) => string.Join(' ', text[..Math.Min(text.Length, 2000)]

@@ -64,6 +64,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await PreviewAlwaysClosesAsync();
         ColourWheel();
         await MenuAndUndoAsync();
+        await LongLinksAsync();
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
@@ -667,6 +668,33 @@ internal sealed class WindowChecks(string dir, bool onScreen)
 
     private ClipRow RowOf(ClipItem item) => ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().First(r => r.Item == item);
     private bool Shows(string name) => ((UIElement)_list.FindName(name)).Visibility == Visibility.Visible;
+
+    private async Task LongLinksAsync()
+    {
+        var search = (TextBox)_list.FindName("SearchBox");
+        var rows = (ListBox)_list.FindName("List");
+        double Height(ClipItem item)
+        {
+            _list.UpdateLayout();
+            rows.ScrollIntoView(RowOf(item));
+            _list.UpdateLayout();
+            return ((FrameworkElement)rows.ItemContainerGenerator.ContainerFromItem(RowOf(item))).ActualHeight;
+        }
+        var link = _store.Add(ClipItem.FromText("https://example.com/shop/" + string.Concat(Enumerable.Repeat("item-number/", 20)) + "needle"));
+        Check.Same(Height(_link), Height(link), "a long link is as high as a short one");
+        Check.That(Height(_long) > Height(link), "a long text still gets two lines");
+
+        var text = TextOf("https://example.com/shop");
+        Enter(text);
+        Check.That(await Check.Until(() => Preview.IsOpen, 3000), "resting on a long link shows all of it");
+        Leave(text);
+        await Check.Until(() => !Preview.IsOpen, 3000);
+
+        search.Text = "needle";
+        Check.That(RowOf(link).Preview is ['…', ..] shown && shown.IndexOf("needle") < 20, "a word found far into a link is in view");
+        search.Clear();
+        _store.Remove(link);
+    }
 
     private void PicksSeveral()
     {

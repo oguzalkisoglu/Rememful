@@ -61,7 +61,8 @@ icon to pause recording, clear the history, or change settings.
 
 ### The list
 
-- Click the text of a link to open it, or beside the text to copy it as usual.
+- Click the text of a link to open it, or beside the text to copy it as usual. A long link is cut off; rest the mouse
+  on it to see all of it.
 - Pinned items stay in their place in All, and are also listed under Pinned.
 - Picked items are pasted in the order you picked them, each on its own line. You can search for the next one in between.
   Files are pasted together as files. Images can only be pasted one at a time.
@@ -132,8 +133,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.1.1
-    git push origin main v1.1.1
+    git tag v1.1.2
+    git push origin main v1.1.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

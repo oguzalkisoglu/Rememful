@@ -311,7 +311,7 @@
                                     <TextBlock Text="{Binding Item.Name}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 </Border>
-                                <TextBlock local:Highlight.Content="{Binding MarkedPreview}" FontSize="{DynamicResource ItemTextSize}" TextWrapping="Wrap"
+                                <TextBlock local:Highlight.Content="{Binding MarkedPreview}" FontSize="{DynamicResource ItemTextSize}" TextWrapping="{Binding Wrapping}"
                                            TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ItemTextHeight}"
                                            LineHeight="{DynamicResource ItemLineHeight}" LineStackingStrategy="BlockLineHeight"
                                            MouseEnter="OnHover" MouseMove="OnHover" MouseLeave="OnHoverEnd" />
