@@ -54,6 +54,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await LooksAsync();
         LinksHaveTheirOwnFilter();
         FiltersFit();
+        ShowsLastUpdate();
         await FitsItsItemsAsync();
         await RevealsAsync();
         await FontsAsync();
@@ -360,6 +361,20 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.That(texts.Contains(_link) && texts.Contains(_long), "the Text filter shows links too");
         Check.That(images.Count == 1 && images[0] == _image, "the Images filter shows only images");
         filters[0].IsChecked = true;
+    }
+
+    private void ShowsLastUpdate()
+    {
+        double width = _list.Width;
+        _list.Width = _list.MinWidth;
+        _list.ShowSettings(true);
+        _list.SettingsPage.Load(new Settings { UpdatedOn = new DateOnly(2026, 9, 26) });
+        _list.UpdateLayout();
+        var text = (TextBlock)_list.SettingsPage.FindName("VersionText");
+        Check.Same(($"Rememful {SettingsPage.AppVersion}\nLast updated: 26 September 2026", 30.0), (text.Text, text.ActualHeight),
+            "the settings show the version and the day of the last update, on two lines");
+        _list.ShowSettings(false);
+        _list.Width = width;
     }
 
     private void FiltersFit()

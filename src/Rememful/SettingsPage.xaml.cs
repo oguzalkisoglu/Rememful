@@ -27,10 +27,11 @@ public partial class SettingsPage : UserControl
     /// <summary>Saved or cancelled: go back to the list.</summary>
     public event Action? Done;
 
+    public static string AppVersion => typeof(SettingsPage).Assembly.GetName().Version!.ToString(3);
+
     public SettingsPage()
     {
         InitializeComponent();
-        VersionText.Text = $"Rememful {typeof(SettingsPage).Assembly.GetName().Version!.ToString(3)}";
         DarkSwitch.Checked += (_, _) => ChangeTheme(AppTheme.Dark, _settings.Color);
         DarkSwitch.Unchecked += (_, _) => ChangeTheme(AppTheme.Light, _settings.Color);
         foreach (var look in Enum.GetValues<AppLook>())
@@ -80,6 +81,8 @@ public partial class SettingsPage : UserControl
         PersistBox.IsChecked = settings.KeepAfterRestart;
         AutostartBox.IsChecked = Autostart.Enabled;
         UpdateBox.IsChecked = settings.UpdateAutomatically;
+        VersionText.Text = $"Rememful {AppVersion}" + (settings.UpdatedOn is { } day
+            ? $"\nLast updated: {day.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : "");
         ErrorText.Visibility = Visibility.Collapsed;
         _loading = false;
     }

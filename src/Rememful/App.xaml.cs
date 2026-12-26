@@ -43,12 +43,14 @@ public partial class App : Application
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rememful");
 
         _settings = Settings.Load(_dataDir);
+        bool isNewVersion = _settings.NoteVersion(SettingsPage.AppVersion, DateOnly.FromDateTime(DateTime.Now));
         if (VelopackLocator.Current.CurrentlyInstalledVersion != null && Autostart.Enabled)
             Autostart.Enabled = true; // point the entry at the installed program, not at an older copy
         ApplyTheme();
         SystemEvents.UserPreferenceChanged += OnWindowsPreferenceChanged;
         _store = new HistoryStore(_dataDir, _settings.KeepAfterRestart, _settings.MaxItems);
         CreateTray();
+        if (isNewVersion) SaveSettings(); // not earlier: a failure is shown by the tray icon
         if (!_store.Load())
             Notify("The saved history could not be read, so a new one was started. The old file was kept as history.dat.bad.");
 

@@ -49,6 +49,18 @@ public sealed class Settings
     public int MaxItems { get; set; } = 300;
     public bool KeepAfterRestart { get; set; } = true;
     public bool UpdateAutomatically { get; set; } = true;
+    /// <summary>The version that ran last, and the day it ran for the first time.</summary>
+    public string Version { get; set; } = "";
+    public DateOnly? UpdatedOn { get; set; }
+
+    /// <summary>Remembers the day when this is another version than last time; returns whether it is.</summary>
+    public bool NoteVersion(string version, DateOnly today)
+    {
+        if (Version == version && UpdatedOn != null) return false;
+        (Version, UpdatedOn) = (version, today);
+        return true;
+    }
+
     public double WindowWidth { get; set; } = 480;
     public double WindowHeight { get; set; } = 660;
     public bool Paused { get; set; }
