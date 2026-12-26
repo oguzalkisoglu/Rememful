@@ -20,7 +20,7 @@ jobs:
       - name: The tag must match the version in the project
         shell: pwsh
         run: |
-          $version = ([xml](Get-Content src/IRemember/IRemember.csproj)).SelectSingleNode('//Version').InnerText
+          $version = ([xml](Get-Content src/Rememful/Rememful.csproj)).SelectSingleNode('//Version').InnerText
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, but the project says $version" }
       - name: Get the previous version, so that updates only contain what changed
         shell: pwsh
@@ -34,4 +34,4 @@ jobs:
         run: ./package.ps1
       - name: Publish
         shell: pwsh
-        run: dotnet vpk upload github --repoUrl $env:REPO --token $env:TOKEN --outputDir artifacts/releases --publish --releaseName "IRemember $env:GITHUB_REF_NAME" --tag $env:GITHUB_REF_NAME
+        run: dotnet vpk upload github --repoUrl $env:REPO --token $env:TOKEN --outputDir artifacts/releases --publish --releaseName "Rememful $env:GITHUB_REF_NAME" --tag $env:GITHUB_REF_NAME

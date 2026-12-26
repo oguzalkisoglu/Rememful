@@ -1,11 +1,13 @@
-# IRemember
+<img src="logo.svg" width="96" alt="">
+
+# Rememful
 
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
 ## Install
 
-Download `IRememberApp-win-Setup.exe` from the [latest release](https://github.com/oguzalkisoglu/IRemember/releases/latest)
+Download `RememfulApp-win-Setup.exe` from the [latest release](https://github.com/oguzalkisoglu/Rememful/releases/latest)
 and run it. It needs 64-bit Windows 10 (1809) or 11, but no administrator rights. The installer is not signed, so
 Windows may warn about an unknown publisher.
 
@@ -13,7 +15,7 @@ New versions install themselves while you are not using the PC. You can turn tha
 
 ## Run from the source code
 
-    dotnet run --project src/IRemember
+    dotnet run --project src/Rememful
 
 Press **Alt+V** to open the list. To use other keys, open Settings (the gear), click the button at the top and
 press them. If another program already uses Alt+V at the first start, the app picks free keys and tells you; the
@@ -36,7 +38,7 @@ archive, program, code, 3D model or folder. Searching for one of these words, su
 
 Search also finds words inside images and marks them in the picture. They are read in the background, on your PC, in one language: the first
 one in your Windows language list (Settings, Time & language) that has text recognition. After changing that
-list, restart IRemember and it reads all images again. Text recognition makes mistakes, so in
+list, restart Rememful and it reads all images again. Text recognition makes mistakes, so in
 images a longer word is also found with a wrong letter or two. Capitals and accents do not matter: "dusus" finds "Düşüş".
 
 Settings has a dark mode switch, a wheel of neon colours for the theme, and the font, text size and size of the
@@ -59,24 +61,24 @@ icon to pause recording, clear the history, or change settings.
 
     powershell -ExecutionPolicy Bypass -File package.ps1
 
-This creates `artifacts/releases/IRememberApp-win-Setup.exe`. It installs for the current user, without
+This creates `artifacts/releases/RememfulApp-win-Setup.exe`. It installs for the current user, without
 administrator rights, and adds a Start menu entry. Uninstalling keeps your history and settings.
 
 ## Test
 
-    dotnet test tests/IRemember.Tests
-    dotnet run --project tests/IRemember.LiveChecks
+    dotnet test tests/Rememful.Tests
+    dotnet run --project tests/Rememful.LiveChecks
 
 The second one works with real but invisible windows, so you can keep using the PC. Before a release, add
 `-- --full`: that also drives the real app, and takes over the screen, clipboard and keyboard for about a minute.
-Exit IRemember first and leave the PC alone meanwhile. Your clipboard is put back afterwards, though unusual
+Exit Rememful first and leave the PC alone meanwhile. Your clipboard is put back afterwards, though unusual
 formats may be lost.
 
 Building needs the .NET 10 SDK.
 
 ## Release a new version
 
-Raise `<Version>` in `src/IRemember/IRemember.csproj`, commit, and push a tag with the same number:
+Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
     git tag v0.9.51
     git push origin main v0.9.51

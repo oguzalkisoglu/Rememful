@@ -1,6 +1,6 @@
 # Privacy
 
-IRemember remembers what you copy, and that can include private things. This is what it does with them.
+Rememful remembers what you copy, and that can include private things. This is what it does with them.
 
 **It never sends what you copy anywhere.** There are no accounts, no usage statistics and no crash reports.
 Reading text in images is done by Windows on your PC.
@@ -13,7 +13,7 @@ and the app makes no connections at all.
 they are (so that search finds them), the name of the program you copied from, and
 when. Files themselves are not stored, only where they are.
 
-**Where.** In `%LOCALAPPDATA%\IRemember` on your PC. The history and images are encrypted for your Windows
+**Where.** In `%LOCALAPPDATA%\Rememful` on your PC. The history and images are encrypted for your Windows
 account. That protects them from other users of the PC and from someone who takes the disk. It does not
 protect them from programs that run under your own account.
 

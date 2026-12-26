@@ -1,0 +1,154 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Windows.Input;
+using Microsoft.Win32;
+
+namespace Rememful;
+
+public enum AppTheme { System, Light, Dark }
+
+public sealed class Settings
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true, Converters = { new LookConverter(), new JsonStringEnumConverter() },
+    };
+
+    /// <summary>Tried in order when another program already uses the default hotkey.</summary>
+    public static readonly (ModifierKeys Modifiers, Key Key)[] FallbackHotkeys =
+        [(ModifierKeys.Alt, Key.C), (ModifierKeys.Alt, Key.Q)];
+
+    public ModifierKeys HotkeyModifiers { get; set; } = ModifierKeys.Alt;
+    public Key HotkeyKey { get; set; } = Key.V;
+    /// <summary>Follows Windows until the user flips the dark mode switch.</summary>
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    /// <summary>See <see cref="Palette.Of"/>.</summary>
+    public string Color { get; set; } = Palette.Default;
+    /// <summary>Of the background only, in percent. Less than the minimum would hide the window from its owner.</summary>
+    public int Opacity { get => _opacity; set => _opacity = Math.Clamp(value, MinOpacity, 100); }
+    private int _opacity = 80;
+    public const int MinOpacity = 30;
+    /// <summary>Frosted glass instead of clear glass, when the background is see-through.</summary>
+    public bool BlurBehind { get; set; } = true;
+    public AppLook Look { get; set; } = AppLook.Clean;
+    /// <summary>A font name, or empty for the one Windows uses.</summary>
+    public string Font { get => _font; set => _font = value ?? ""; }
+    private string _font = "";
+    /// <summary>Of the items; everything else grows and shrinks with <see cref="Scale"/>.</summary>
+    public int TextSize { get => _textSize; set => _textSize = Math.Clamp(value, TextSizes[0], TextSizes[^1]); }
+    private int _textSize = 13;
+    /// <summary>Of the whole window, in percent.</summary>
+    public int Scale { get => _scale; set => _scale = Math.Clamp(value, Scales[0], Scales[^1]); }
+    private int _scale = 100;
+    public static readonly int[] TextSizes = [11, 12, 13, 14, 15, 16, 18, 20], Scales = [80, 90, 100, 110, 125, 150];
+
+    /// <summary>The next larger (1) or smaller (-1) size of the window, or the same at the end.</summary>
+    public static int NextScale(int scale, int direction) => direction > 0
+        ? Scales.FirstOrDefault(s => s > scale, Scales[^1]) : Scales.LastOrDefault(s => s < scale, Scales[0]);
+
+    public int MaxItems { get; set; } = 300;
+    public bool KeepAfterRestart { get; set; } = true;
+    public bool UpdateAutomatically { get; set; } = true;
+    public double WindowWidth { get; set; } = 480;
+    public double WindowHeight { get; set; } = 660;
+    public bool Paused { get; set; }
+    /// <summary>Process names without ".exe".</summary>
+    public List<string> ExcludedApps { get; set; } = ["KeePass", "KeePassXC", "1Password", "Bitwarden"];
+
+    [JsonIgnore]
+    public bool HasDefaultHotkey => (HotkeyModifiers, HotkeyKey) == (ModifierKeys.Alt, Key.V);
+
+    [JsonIgnore]
+    public string HotkeyText => DescribeHotkey(HotkeyModifiers, HotkeyKey);
+
+    public bool IsExcluded(string? app) => app != null && ExcludedApps.Contains(app, StringComparer.OrdinalIgnoreCase);
+
+    public static string DescribeHotkey(ModifierKeys modifiers, Key key)
+    {
+        var parts = new List<string>();
+        if (modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
+        if (modifiers.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
+        if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
+        if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
+        if (key != Key.None) parts.Add(NameOf(key));
+        return string.Join("+", parts);
+    }
+
+    private static string NameOf(Key key) => key switch
+    {
+        >= Key.D0 and <= Key.D9 => key.ToString()[1..],
+        // Several keys have two names, and .NET prints the odd one.
+        Key.Return => "Enter", Key.Prior => "Page Up", Key.Next => "Page Down", Key.Back => "Backspace",
+        Key.Capital => "Caps Lock", Key.Snapshot => "Print Screen",
+        // Punctuation depends on the keyboard layout.
+        _ => key.ToString().StartsWith("Oem") && Native.CharacterOf(key) is { } character ? character.ToString() : key.ToString(),
+    };
+
+    /// <summary>Why these keys would be a bad choice, or null if they are fine.</summary>
+    public static string? HotkeyProblem(ModifierKeys modifiers, Key key)
+    {
+        string text = DescribeHotkey(modifiers, key);
+        if ((modifiers & ~ModifierKeys.Shift) == 0 && key is not (>= Key.F1 and <= Key.F24))
+            return $"{text} is needed for typing. Add Ctrl, Alt or Win.";
+        bool everyday = key is Key.A or Key.C or Key.S or Key.V or Key.X or Key.Z;
+        if ((modifiers == ModifierKeys.Control && everyday) || (modifiers, key) == (ModifierKeys.Alt, Key.F4))
+            return $"{text} is needed in every program.";
+        return null;
+    }
+
+    public static List<string> ParseApps(string text) => text
+        .Split(['\r', '\n', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(a => a.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? a[..^4] : a)
+        .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>There used to be more looks. Such a name must not make the whole file unreadable.</summary>
+    private sealed class LookConverter : JsonConverter<AppLook>
+    {
+        public override AppLook Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.String && reader.GetString() == nameof(AppLook.Timeline) ? AppLook.Timeline : AppLook.Clean;
+        public override void Write(Utf8JsonWriter writer, AppLook look, JsonSerializerOptions options) => writer.WriteStringValue(look.ToString());
+    }
+
+    public static Settings Load(string dataDir)
+    {
+        try
+        {
+            var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(PathIn(dataDir)), Json) ?? new();
+            s.MaxItems = Math.Clamp(s.MaxItems, 10, 5000);
+            s.ExcludedApps ??= [];
+            return s;
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new(); }
+        catch (JsonException)
+        {
+            File.Move(PathIn(dataDir), PathIn(dataDir) + ".bad", overwrite: true);
+            return new();
+        }
+    }
+
+    public void Save(string dataDir) =>
+        HistoryStore.WriteAtomically(PathIn(dataDir), JsonSerializer.SerializeToUtf8Bytes(this, Json));
+
+    private static string PathIn(string dataDir) => Path.Combine(dataDir, "settings.json");
+}
+
+/// <summary>The per-user "start with Windows" registry entry.</summary>
+public static class Autostart
+{
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool Enabled
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("Rememful") != null;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (value) key.SetValue("Rememful", $"\"{Environment.ProcessPath}\"");
+            else key.DeleteValue("Rememful", throwOnMissingValue: false);
+        }
+    }
+}
