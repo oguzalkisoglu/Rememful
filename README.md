@@ -85,8 +85,8 @@ Building needs the .NET 10 SDK.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v0.9.55
-    git push origin main v0.9.55
+    git tag v1.0.1
+    git push origin main v1.0.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 
