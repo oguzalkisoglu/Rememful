@@ -174,17 +174,21 @@
                 Background="{DynamicResource AccentFillColorDefaultBrush}" />
 
         <Border Grid.Row="1" HorizontalAlignment="Left" Margin="{DynamicResource FilterMargin}">
+        <!-- Only shrinks them when a wide font does not fit into a narrow window. -->
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
         <Grid>
         <Canvas><Border x:Name="FilterGlow" CornerRadius="{DynamicResource FilterCorner}" Background="{DynamicResource FilterGlow}" /></Canvas>
         <StackPanel x:Name="Filters" Orientation="Horizontal"
                     RadioButton.Checked="OnFilterChanged">
             <RadioButton Style="{StaticResource FilterTab}" Content="All" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Text" />
+            <RadioButton Style="{StaticResource FilterTab}" Content="Links" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Images" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Files" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Pinned" />
         </StackPanel>
         </Grid>
+        </Viewbox>
         </Border>
 
         <Border x:Name="PausedNote" Grid.Row="2" Margin="16,12,16,0" Padding="12,8" CornerRadius="8"

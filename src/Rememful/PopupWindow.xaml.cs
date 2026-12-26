@@ -452,10 +452,11 @@ public partial class PopupWindow : Window
 
     private bool PassesFilter(ClipItem item) => FilterIndex switch
     {
-        1 => item.Kind == ClipKind.Text,
-        2 => item.Kind == ClipKind.Image,
-        3 => item.Kind == ClipKind.Files,
-        4 => item.Pinned,
+        1 => item.Kind == ClipKind.Text, // links too
+        2 => item.Link != null,
+        3 => item.Kind == ClipKind.Image,
+        4 => item.Kind == ClipKind.Files,
+        5 => item.Pinned,
         _ => true,
     };
 

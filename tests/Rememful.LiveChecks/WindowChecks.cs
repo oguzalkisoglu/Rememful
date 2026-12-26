@@ -52,6 +52,8 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         MouseOverText();
         await DetailsAsync();
         await LooksAsync();
+        LinksHaveTheirOwnFilter();
+        FiltersFit();
         await FitsItsItemsAsync();
         await RevealsAsync();
         await FontsAsync();
@@ -343,6 +345,40 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.ShowSettings(false);
         _list.ChangeText("", 13, 100);
         _list.ChangeLook(AppLook.Clean);
+    }
+
+    private void LinksHaveTheirOwnFilter()
+    {
+        var filters = ((Panel)_list.FindName("Filters")).Children.OfType<RadioButton>().ToList();
+        List<ClipItem> Shown(string name)
+        {
+            filters.Single(f => (string)f.Content == name).IsChecked = true;
+            return ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().Select(r => r.Item).ToList();
+        }
+        var (links, texts, images) = (Shown("Links"), Shown("Text"), Shown("Images"));
+        Check.That(links.Count == 1 && links[0] == _link, "the Links filter shows only links");
+        Check.That(texts.Contains(_link) && texts.Contains(_long), "the Text filter shows links too");
+        Check.That(images.Count == 1 && images[0] == _image, "the Images filter shows only images");
+        filters[0].IsChecked = true;
+    }
+
+    private void FiltersFit()
+    {
+        double width = _list.Width;
+        _list.Width = _list.MinWidth;
+        var filters = (FrameworkElement)_list.FindName("Filters");
+        var last = ((Panel)filters).Children.OfType<RadioButton>().Last();
+        var cut = new List<string>();
+        foreach (string font in ((ComboBox)_list.SettingsPage.FindName("FontBox")).Items.Cast<ComboBoxItem>().Select(i => (string)i.Tag))
+        {
+            _list.ChangeText(font, 13, 100);
+            _list.UpdateLayout();
+            double end = last.TranslatePoint(new Point(last.ActualWidth, 0), _list).X;
+            if (end > _list.ActualWidth - 8) cut.Add($"{font} {end:0}");
+        }
+        Check.That(cut.Count == 0, $"all filters fit into the narrowest window in every font {string.Join(", ", cut)}");
+        _list.ChangeText("", 13, 100);
+        _list.Width = width;
     }
 
     /// <summary>As when it opens, but without Open, which would take the keyboard from the user.</summary>

@@ -27,7 +27,7 @@ tray icon's tooltip shows the current ones.
 | Up / Down, or move the mouse | Choose an item |
 | Enter or click | Paste into the window you came from |
 | Shift+Enter or Shift+click | Paste as plain text |
-| Tab | Next filter: All, Text, Images, Files, Pinned |
+| Tab | Next filter: All, Text, Links, Images, Files, Pinned |
 | Ctrl+P | Pin or unpin |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
 | Right-click or Menu key | More: copy text from an image, open a link, show a file in its folder, see where and when it was copied |
@@ -80,8 +80,8 @@ Building needs the .NET 10 SDK.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v0.9.53
-    git push origin main v0.9.53
+    git tag v0.9.54
+    git push origin main v0.9.54
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 
