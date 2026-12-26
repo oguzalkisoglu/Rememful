@@ -7,6 +7,19 @@
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
+![The list in its two looks: Clean in dark mode, and Timeline in light mode](docs/screenshot.png)
+
+## Features
+
+- **Finds everything you copied:** text, links, images and files, with a filter for each.
+- **Searches inside images:** finds the words in your screenshots and marks them in the picture.
+- **Pins:** keep what you use often. It is never dropped, and has its own filter.
+- **Previews:** rest the mouse on an image or a long text to see it enlarged.
+- **Pastes for you:** straight into the window you came from, also as plain text.
+- **Your look:** dark or light, any neon colour, two layouts, your font and size, a see-through background.
+- **Private:** what you copy stays on your PC, encrypted. Password managers can be left out.
+- **Up to date:** new versions install themselves.
+
 ## Install
 
 Download `RememfulApp-win-Setup.exe` from the [latest release](https://github.com/oguzalkisoglu/Rememful/releases/latest)
@@ -18,9 +31,7 @@ the checksum (SHA-256) of each file on the release page.
 
 New versions install themselves while you are not using the PC. You can turn that off in Settings.
 
-## Run from the source code
-
-    dotnet run --project src/Rememful
+## Use
 
 Press **Alt+V** to open the list. To use other keys, open Settings (the gear), click the button at the top and
 press them. If another program already uses Alt+V at the first start, the app picks free keys and tells you; the
@@ -30,65 +41,48 @@ tray icon's tooltip shows the current ones.
 | --- | --- |
 | Type | Search |
 | Up / Down, or move the mouse | Choose an item |
+| Page Up / Page Down | Jump six items |
 | Enter or click | Paste into the window you came from |
 | Shift+Enter or Shift+click | Paste as plain text |
 | Tab | Next filter: All, Text, Links, Images, Files, Pinned |
 | Ctrl+P | Pin or unpin |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
 | Right-click or Menu key | More: copy text from an image, open a link, show a file in its folder, see where and when it was copied |
+| F2 | Switch between the two looks |
+| Ctrl++ / Ctrl+- / Ctrl+0 | Larger, smaller, normal size |
 | Esc | Close |
-
-Every item has a coloured icon for what it is: text, link, colour, image, audio, video, PDF, document,
-archive, program, code, 3D model or folder. Searching for one of these words, such as "audio", finds them all.
-
-Search also finds words inside images and marks them in the picture. They are read in the background, on your PC, in one language: the first
-one in your Windows language list (Settings, Time & language) that has text recognition. After changing that
-list, restart Rememful and it reads all images again. Text recognition makes mistakes, so in
-images a longer word is also found with a wrong letter or two. Capitals and accents do not matter: "dusus" finds "Düşüş".
-
-Settings has a dark mode switch, a wheel of neon colours for the theme, and the font, text size and size of the
-whole window; all apply immediately. In the list, Ctrl++ and Ctrl+- change the size and Ctrl+0 resets it.
-The list has two looks: Clean, and Timeline, which groups your items by day. **F2** in the list switches between them.
-Settings also has a slider for the opacity of the background, and a switch for blurring what is behind it.
-
-Click the text of a link to open it, or beside the text to copy it as usual.
-
-Rest the mouse on an image to see it enlarged, or on a long text to read all of it. A moment later the details
-appear beside the mouse: kind, size, program, time and folder. They go away when the mouse moves.
-The words you searched for are highlighted in both the list and the enlarged text.
-
-Drag any edge or corner to resize the window; the size is remembered.
 
 Opened from the tray icon, the list copies the item instead of pasting it. Right-click the tray
 icon to pause recording, clear the history, or change settings.
 
-## Build the installer
+### The list
 
-    powershell -ExecutionPolicy Bypass -File package.ps1
+- Click the text of a link to open it, or beside the text to copy it as usual.
+- Pinned items stay in their place in All, and are also listed under Pinned.
+- Rest the mouse on an item to see its details: kind, size, program, time and folder.
+- Move the mouse past the top or bottom of the list to keep scrolling.
+- Drag any edge or corner to resize the window. With few items it is only as high as it needs to be.
 
-This creates `artifacts/releases/RememfulApp-win-Setup.exe`. It installs for the current user, without
-administrator rights, and adds a Start menu entry. Uninstalling keeps your history and settings.
+### Search
 
-## Test
+Every item has a coloured icon for what it is: text, link, colour, image, audio, video, PDF, document,
+archive, program, code, 3D model or folder. Searching for one of these words, such as "audio", finds them all.
+You can also search for the program you copied from. Capitals and accents do not matter: "dusus" finds "Düşüş".
 
-    dotnet test tests/Rememful.Tests
-    dotnet run --project tests/Rememful.LiveChecks
+Words in images are read in the background, on your PC, in one language: the first one in your Windows language
+list (Settings, Time & language) that has text recognition. After changing that list, restart Rememful and it
+reads all images again. Text recognition makes mistakes, so in images a longer word is also found with a wrong
+letter or two.
 
-The second one works with real but invisible windows, so you can keep using the PC. Before a release, add
-`-- --full`: that also drives the real app, and takes over the screen, clipboard and keyboard for about a minute.
-Exit Rememful first and leave the PC alone meanwhile. Your clipboard is put back afterwards, though unusual
-formats may be lost.
+### Settings
 
-Building needs the .NET 10 SDK.
-
-## Release a new version
-
-Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
-
-    git tag v1.0.3
-    git push origin main v1.0.3
-
-GitHub then tests, packs and publishes it, and installed copies update themselves.
+- **Look:** Clean, or Timeline, which groups your items by day.
+- **Colours:** dark mode, a wheel of neon colours, the opacity of the background, and blur behind it.
+- **Text:** font, text size, and the size of the whole window.
+- **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
+- **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
+- **Keep history after a restart:** on at first, and encrypted for your Windows account.
+- **Start with Windows** and **Update automatically.** Your version, and when it was last updated, are at the bottom.
 
 ## Privacy
 
@@ -100,6 +94,40 @@ What you copy stays on your PC. See [PRIVACY.md](PRIVACY.md).
   once all images exceed 500 MB.
 - Windows does not let a normal program paste into one running as administrator. The item is
   still copied, but you may have to press Ctrl+V yourself, or paste from that program's menu.
+
+## For developers
+
+Building needs the .NET 10 SDK.
+
+### Run from the source code
+
+    dotnet run --project src/Rememful
+
+### Build the installer
+
+    powershell -ExecutionPolicy Bypass -File package.ps1
+
+This creates `artifacts/releases/RememfulApp-win-Setup.exe`. It installs for the current user, without
+administrator rights, and adds a Start menu entry. Uninstalling keeps your history and settings.
+
+### Test
+
+    dotnet test tests/Rememful.Tests
+    dotnet run --project tests/Rememful.LiveChecks
+
+The second one works with real but invisible windows, so you can keep using the PC. Before a release, add
+`-- --full`: that also drives the real app, and takes over the screen, clipboard and keyboard for about a minute.
+Exit Rememful first and leave the PC alone meanwhile. Your clipboard is put back afterwards, though unusual
+formats may be lost.
+
+### Release a new version
+
+Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
+
+    git tag v1.0.3
+    git push origin main v1.0.3
+
+GitHub then tests, packs and publishes it, and installed copies update themselves.
 
 ## Licence
 
