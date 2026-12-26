@@ -35,3 +35,10 @@ jobs:
       - name: Publish
         shell: pwsh
         run: dotnet vpk upload github --repoUrl $env:REPO --token $env:TOKEN --outputDir artifacts/releases --publish --releaseName "Rememful $env:GITHUB_REF_NAME" --tag $env:GITHUB_REF_NAME
+      - name: Say which file to download
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Download **RememfulApp-win-Setup.exe** and run it. If Windows says that it protected your PC, click **More info**, then **Run anyway**: the installer is not signed yet.`n`nAlready installed? Rememful updates itself."
+          gh release edit $env:GITHUB_REF_NAME --notes $notes

@@ -2,14 +2,19 @@
 
 # Rememful
 
+[![Downloads](https://img.shields.io/github/downloads/oguzalkisoglu/Rememful/RememfulApp-win-Setup.exe?label=downloads&color=05BC64)](https://github.com/oguzalkisoglu/Rememful/releases/latest)
+
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
 ## Install
 
 Download `RememfulApp-win-Setup.exe` from the [latest release](https://github.com/oguzalkisoglu/Rememful/releases/latest)
-and run it. It needs 64-bit Windows 10 (1809) or 11, but no administrator rights. The installer is not signed, so
-Windows may warn about an unknown publisher.
+and run it. It needs 64-bit Windows 10 (1809) or 11, but no administrator rights.
+
+**"Windows protected your PC"?** The installer is not signed yet, so Windows does not know who made it. Click
+**More info**, then **Run anyway**. GitHub builds every release from the code you see here, and shows
+the checksum (SHA-256) of each file on the release page.
 
 New versions install themselves while you are not using the PC. You can turn that off in Settings.
 
@@ -80,8 +85,8 @@ Building needs the .NET 10 SDK.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v0.9.54
-    git push origin main v0.9.54
+    git tag v0.9.55
+    git push origin main v0.9.55
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 
