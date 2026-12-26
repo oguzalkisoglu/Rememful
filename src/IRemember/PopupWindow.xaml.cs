@@ -1,0 +1,868 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Shell;
+using System.Windows.Threading;
+
+namespace IRemember;
+
+/// <summary>The searchable list; PopupWindow.Actions.cs has the menu, undo and text recognition. The search box keeps the focus; arrow keys move the selection.</summary>
+public partial class PopupWindow : Window
+{
+    private readonly HistoryStore _store;
+    private readonly Settings _settings;
+    private nint _pasteTarget;
+    private readonly HoverPreview _preview;
+    internal DetailsTip Details { get; }
+    private readonly SharpThumbnails _thumbnails;
+    private readonly Glider _rowGlow, _filterGlow;
+    private bool _newRows;
+    /// <summary>Also for the details of an item, except on the image itself.</summary>
+    internal static readonly TimeSpan ImageHoverTime = TimeSpan.FromSeconds(0.4);
+    // The mouse rests on text all the time while choosing, so that takes longer.
+    private static readonly TimeSpan TextHoverTime = TimeSpan.FromSeconds(0.8);
+    private readonly DispatcherTimer _hoverTimer = new();
+    private FrameworkElement? _hovered;
+    private Point _cursorWhenOpened = new(double.NaN, double.NaN);
+    internal Point LastCursor { get; set; }
+
+    /// <summary>Item, plain text only, and the window to paste into (0 = only copy).</summary>
+    public event Action<ClipItem, bool, nint>? PasteRequested;
+    public event Action? PauseToggled;
+    /// <summary>The user dragged the window to another size; it is already in the settings object.</summary>
+    public event Action? SizeChosen;
+
+    public PopupWindow(HistoryStore store, Settings settings)
+    {
+        InitializeComponent();
+        _store = store;
+        _thumbnails = new SharpThumbnails(store);
+        _settings = settings;
+        _store.Changed += () => { if (IsVisible) { Refresh(); FitHeight(); } };
+        _store.ImageTextRead += item =>
+        {
+            // Only matters to a search that this image now belongs to.
+            string query = SearchBox.Text.Trim();
+            if (IsVisible && query.Length > 0 && item.FindInImage(query).Count > 0) Refresh();
+        };
+        SourceInitialized += (_, _) =>
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            Native.RoundCorners(handle);
+            ApplyLook(); // glass needs the window to exist
+            HwndSource.FromHwnd(handle).AddHook(OnMessage);
+        };
+        // Settings stay open, so a program name can be looked up elsewhere while filling them in.
+        Deactivated += (_, _) => { if (!SettingsOpen) Hide(); };
+        _preview = new HoverPreview(this);
+        Details = new DetailsTip(List);
+        Edge = new EdgeScroll(this, ListArea, () => Find<ScrollViewer>(List), SelectAtEdge);
+        (_rowGlow, _filterGlow) = (new Glider(RowGlow), new Glider(FilterGlow));
+        ApplyLook();
+        Theme.Applied += () =>
+        {
+            ApplyLook();
+            if (IsVisible) Refresh(); // the icon colours differ in dark and light mode
+        };
+        _hoverTimer.Tick += async (_, _) => await EnlargeHoveredAsync();
+        IsVisibleChanged += (_, _) => StopHover(animate: false);
+        PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
+        PreviewMouseDown += (_, _) => StopScrolling();
+        SettingsPage.Done += () => ShowSettings(false);
+        SettingsPage.LookChanged += ChangeLook;
+        SettingsPage.GlassChanged += ChangeGlass;
+        SettingsPage.TextChanged += ChangeText;
+        ApplyText();
+        _saveGlass.Tick += (_, _) => { _saveGlass.Stop(); LookChosen?.Invoke(); };
+    }
+
+    /// <summary>The user chose another look; it is already in the settings object.</summary>
+    public event Action? LookChosen;
+
+    internal void ChangeLook(AppLook look)
+    {
+        _settings.Look = look;
+        ApplyLook();
+        _thumbnails.Clear(); // the room for images differs
+        Refresh();
+        FitHeight();
+        LookChosen?.Invoke();
+    }
+
+    internal void ChangeText(string font, int textSize, int scale)
+    {
+        (_settings.Font, _settings.TextSize, _settings.Scale) = (font, textSize, scale);
+        ApplyText();
+        _thumbnails.Clear(); // images are drawn at another size
+        Refresh();
+        FitHeight();
+        LookChosen?.Invoke();
+    }
+
+    private double Zoom => _settings.Scale / 100.0;
+
+    private double FullHeight => Math.Max(MinHeight, _settings.WindowHeight);
+    private double _fittedHeight;
+
+    /// <summary>
+    /// The height the user chose is the most the window takes. With few items it ends right below the last one.
+    /// While searching or filtering it stays as it is, or it would jump with every letter.
+    /// </summary>
+    internal void FitHeight()
+    {
+        if (WindowState != WindowState.Normal) return;
+        double height = FullHeight;
+        if (!SettingsOpen)
+        {
+            if (SearchBox.Text.Length > 0 || FilterIndex > 0) return;
+            // Laid out at full height first; nothing of that is drawn.
+            LayOut(height);
+            // From the last row itself: with headings, the list does not say how high its content is.
+            if (List.ItemContainerGenerator.ContainerFromIndex(List.Items.Count - 1) is ListBoxItem last && ListArea.IsAncestorOf(last))
+            {
+                double end = last.TranslatePoint(new Point(0, last.ActualHeight), ListArea).Y + (Find<ScrollViewer>(List)?.VerticalOffset ?? 0);
+                height = Math.Clamp(height - (ListArea.ActualHeight - end - 8) * Zoom, MinHeight, height); // 8 as a margin
+            }
+            LayOut(height);
+        }
+        _fittedHeight = height;
+        Root.InvalidateMeasure();
+        if (Height == height) { UpdateLayout(); return; }
+        Height = height;
+        if (!IsVisible) return;
+        UpdateLayout();
+        Native.KeepOnScreen(new WindowInteropHelper(this).Handle);
+        PlaceHighlightsSoon(animate: false);
+    }
+
+    private void LayOut(double height)
+    {
+        var size = new Size(Width, height);
+        Root.InvalidateMeasure();
+        Root.Measure(size);
+        Root.Arrange(new Rect(size));
+    }
+
+    private static double LineHeightOf(double textSize) => Math.Round(textSize * 1.35);
+
+    private void ApplyText()
+    {
+        if (_settings.Font.Length > 0) FontFamily = new FontFamily(_settings.Font);
+        else ClearValue(FontFamilyProperty);
+        // Fonts differ in height. Here and in the settings that is fixed, or everything would move while the user tries one after the other.
+        double size = _settings.TextSize, line = LineHeightOf(size);
+        Resources["ItemTextSize"] = size;
+        Resources["ItemLineHeight"] = line;
+        Resources["ItemTextHeight"] = 2 * line + 1;
+        Root.LayoutTransform = new ScaleTransform(Zoom, Zoom);
+        MinWidth = 420 * Zoom; // or the filters would be cut off
+        Width = Math.Max(MinWidth, _settings.WindowWidth);
+        if (!IsVisible) Height = FullHeight;
+        _preview.SetText(FontFamily, size * Zoom);
+        (Details.Font, Details.Zoom) = (FontFamily, Zoom);
+        PlaceHighlightsSoon(animate: false);
+    }
+
+    private void ApplyLook()
+    {
+        bool glass = ApplyGlass();
+        Look.Apply(this, _settings.Look, glass);
+        Look.ApplyToSearch(SearchBox, _settings.Look, glass);
+        var look = Look.Of(_settings.Look);
+        KeysBar.Visibility = look.ShowsKeys ? Visibility.Visible : Visibility.Collapsed;
+        ListPage.Margin = new(0, -36, 0, 0); // beside the buttons above
+        SearchArea.Margin = new(look.ShowsKeys ? 16 : 12, 9, 76, 0);
+        // In Clean the search text starts exactly above the text of the items.
+        SearchBox.Padding = new(look.ShowsKeys ? 36 : 40, 0, 10, 0);
+        SearchHint.Margin = new(look.ShowsKeys ? 39 : 43, 0, 0, 0);
+        PlaceHighlightsSoon(animate: false);
+    }
+
+    /// <summary>Returns whether the window is see-through now.</summary>
+    private bool ApplyGlass()
+    {
+        if (PresentationSource.FromVisual(this) is not HwndSource source) return false;
+        bool glass = _settings.Opacity < 100 && !SystemParameters.HighContrast;
+        bool wholeFrame = Native.SetGlass(source.Handle, glass, _settings.BlurBehind, Theme.Dark);
+        // The glass reaches as far as the window's frame, so the frame has to cover everything.
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 0, ResizeBorderThickness = new(7), CornerRadius = new(0), UseAeroCaptionButtons = false,
+            GlassFrameThickness = new(wholeFrame ? -1 : 0),
+        });
+        if (!wholeFrame) Native.ShrinkFrame(source.Handle);
+        source.CompositionTarget!.BackgroundColor = glass ? Colors.Transparent : Colors.Black;
+        ColourBackground(glass);
+        ListArea.OpacityMask = glass ? _softEdges : null;
+        return glass;
+    }
+
+    // On glass there is no colour to fade into, so the list itself fades. (On a solid background that would only make its text less sharp.)
+    private readonly LinearGradientBrush _softEdges = new()
+    {
+        MappingMode = BrushMappingMode.Absolute, StartPoint = new(0, 0),
+        GradientStops = [new(Colors.Black, 0), new(Colors.Black, 0), new(Colors.Black, 1), new(Colors.Black, 1)],
+    };
+
+    private void SoftenEdges(double top, double bottom)
+    {
+        (TopEdge.Opacity, BottomEdge.Opacity) = (top, bottom);
+        double height = Math.Max(60, ListArea.ActualHeight);
+        _softEdges.EndPoint = new(0, height);
+        var stops = _softEdges.GradientStops;
+        stops[0].Color = Color.FromScRgb((float)(1 - top), 0, 0, 0);
+        stops[1].Offset = 22 / height;
+        stops[2].Offset = 1 - 30 / height;
+        stops[3].Color = Color.FromScRgb((float)(1 - bottom), 0, 0, 0);
+    }
+
+    private void ColourBackground(bool glass)
+    {
+        const string solid = "SolidBackgroundFillColorBaseBrush";
+        if (glass && FindResource(solid) is SolidColorBrush { Color: var c })
+        {
+            // Light glass is tinted a little with the colour, or it turns to plain grey over something dark.
+            if (!Theme.Dark) c = Theme.Mix(c, Palette.Of(_settings.Color).Picked, 0.08);
+            Background = new SolidColorBrush(Color.FromArgb((byte)Math.Round(_settings.Opacity * 2.55), c.R, c.G, c.B));
+        }
+        else SetResourceReference(BackgroundProperty, solid);
+    }
+
+    // Dragging the slider gives dozens of values a second; only the last one needs to reach the disk.
+    private readonly DispatcherTimer _saveGlass = new() { Interval = TimeSpan.FromMilliseconds(400) };
+
+    internal void ChangeGlass(int opacity, bool blur)
+    {
+        bool sameKind = blur == _settings.BlurBehind && opacity < 100 == _settings.Opacity < 100;
+        (_settings.Opacity, _settings.BlurBehind) = (opacity, blur);
+        if (sameKind) ColourBackground(opacity < 100 && !SystemParameters.HighContrast);
+        else ApplyLook();
+        _saveGlass.Stop();
+        _saveGlass.Start();
+    }
+
+    // ---- The highlight that slides between rows, and the one between filters.
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e) => PlaceHighlightsSoon(animate: true);
+
+    /// <summary>After the layout, because new rows have no place before that.</summary>
+    private void PlaceHighlightsSoon(bool animate)
+    {
+        if (!animate) _newRows = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            PlaceRowGlow(animate: !_newRows);
+            PlaceFilterGlow();
+            _newRows = false;
+        });
+    }
+
+    private void OnListScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        // The highlight belongs to its row, so it scrolls along without delay.
+        if (e.VerticalChange != 0 || e.ViewportWidthChange != 0) PlaceRowGlow(animate: false);
+        SoftenEdges(Math.Clamp(e.VerticalOffset / 20, 0, 1),
+            Math.Clamp((e.ExtentHeight - e.ViewportHeight - e.VerticalOffset) / 20, 0, 1));
+    }
+
+    private void PlaceRowGlow(bool animate)
+    {
+        Rect? place = null;
+        if (List.SelectedItem != null
+            && List.ItemContainerGenerator.ContainerFromItem(List.SelectedItem) is ListBoxItem { IsVisible: true } row && ListArea.IsAncestorOf(row))
+        {
+            var start = row.TranslatePoint(new Point(), ListArea);
+            double inset = 10 + Look.Of(_settings.Look).HighlightInset; // rows have a margin of 10, and 2 below
+            place = new Rect(start.X + inset, start.Y, Math.Max(0, row.ActualWidth - inset - 10), Math.Max(0, row.ActualHeight - 2));
+        }
+        _rowGlow.MoveTo(place, animate);
+    }
+
+    private void PlaceFilterGlow()
+    {
+        Rect? place = null;
+        if (FilterIndex >= 0 && Filters.Children[FilterIndex] is RadioButton { IsVisible: true } tab)
+        {
+            var start = tab.TranslatePoint(new Point(), Filters);
+            place = new Rect(start.X, 0, tab.ActualWidth, tab.ActualHeight);
+        }
+        _filterGlow.MoveTo(place, animate: _filterGlow.Place != null);
+    }
+
+    internal Rect? HighlightedPlace => _rowGlow.Place;
+
+    private void OnHover(object sender, MouseEventArgs e)
+    {
+        // The window may open right under a resting mouse. That is not a wish to see more.
+        if (sender == _hovered || Native.CursorPosition() == _cursorWhenOpened) return;
+        StopPreview();
+        _hovered = (FrameworkElement)sender;
+        if (sender is TextBlock text && !HidesText(text)) return;
+        _hoverTimer.Interval = sender is TextBlock ? TextHoverTime : ImageHoverTime;
+        _hoverTimer.Start();
+    }
+
+    private void OnHoverEnd(object sender, MouseEventArgs e) => StopPreview();
+
+    internal HoverPreview Preview => _preview;
+
+    /// <summary>Everything that opens under a resting mouse.</summary>
+    internal void StopHover(bool animate = true)
+    {
+        Details.Close();
+        StopPreview(animate);
+    }
+
+    private void StopPreview(bool animate = true)
+    {
+        _hoverTimer.Stop();
+        _hovered = null;
+        _preview.Close(animate);
+    }
+
+    private async Task EnlargeHoveredAsync()
+    {
+        _hoverTimer.Stop();
+        if (_hovered is not { DataContext: ClipRow row }) return;
+        if (_hovered is TextBlock) await _preview.ShowTextAsync(_hovered, row.Item.Text!.Trim(), SearchBox.Text.Trim());
+        else if (_store.LoadImage(row.Item) is { } png)
+        {
+            try { await _preview.ShowImageAsync(_hovered, png, row.PlacesInImage); }
+            catch (Exception e) when (e is NotSupportedException or FileFormatException) { } // damaged: keep the thumbnail
+        }
+        Details.BringToFront(); // in case a large image took longer than the details
+    }
+
+    /// <summary>Whether the row leaves something out: cut off after two lines, or its line breaks removed.</summary>
+    private static bool HidesText(TextBlock shown)
+    {
+        if (shown.DataContext is not ClipRow { Item.Kind: ClipKind.Text } row) return false;
+        if (row.Item.Text!.Trim().Contains('\n') || row.StartsLater) return true;
+        var full = new TextBlock { Text = row.Preview, FontSize = shown.FontSize, FontFamily = shown.FontFamily, TextWrapping = TextWrapping.Wrap,
+            LineHeight = shown.LineHeight, LineStackingStrategy = shown.LineStackingStrategy };
+        full.Measure(new Size(shown.ActualWidth, double.PositiveInfinity));
+        return full.DesiredSize.Height > shown.ActualHeight + 1;
+    }
+
+    private nint OnMessage(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        // Closing the list with Alt+V hides it before Alt is let go. Windows remembers the half press, and when the
+        // list opens again it takes the release for a tap on Alt, which opens a window's menu. There is none, but
+        // until the next click or key Windows would keep the mouse to itself, and the highlight would be stuck.
+        const int WM_SYSCOMMAND = 0x0112, SC_KEYMENU = 0xF100;
+        if (msg == WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == SC_KEYMENU)
+        {
+            handled = true;
+            return 0;
+        }
+        const int WM_EXITSIZEMOVE = 0x0232; // the user let go of an edge
+        if (msg == WM_EXITSIZEMOVE && WindowState == WindowState.Normal
+            && (ActualWidth != _settings.WindowWidth || Math.Abs(ActualHeight - _fittedHeight) > 1))
+        {
+            _settings.WindowWidth = ActualWidth;
+            // Making a short list wider must not make the short height the user's choice.
+            if (Math.Abs(ActualHeight - _fittedHeight) > 1) _settings.WindowHeight = _fittedHeight = ActualHeight;
+            SizeChosen?.Invoke();
+            _thumbnails.Clear(); // wide images may be shown larger now
+            Refresh();
+        }
+        return 0;
+    }
+
+    private bool SettingsOpen => SettingsPage.Visibility == Visibility.Visible;
+
+    /// <summary>Switches between the list and the settings. Leaving without Save discards the changes.</summary>
+    public void ShowSettings(bool show)
+    {
+        if (SettingsButton.IsChecked != show)
+        {
+            SettingsButton.IsChecked = show; // comes back here through OnGearSwitched
+            return;
+        }
+        if (show) SettingsPage.Load(_settings);
+        SettingsButton.ToolTip = show ? "Back to history" : "Settings";
+        SettingsPage.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ListPage.Visibility = PauseButton.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        Logo.Visibility = TitleText.Visibility = SettingsPage.Visibility; // the list needs no title
+        if (show) SettingsPage.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        else SearchBox.Focus();
+        if (IsVisible) FitHeight();
+    }
+
+    public void Open(nint pasteTarget)
+    {
+        if (IsVisible)
+        {
+            if (pasteTarget != 0) _pasteTarget = pasteTarget;
+            Activate();
+            return;
+        }
+        _pasteTarget = pasteTarget;
+        WindowState = WindowState.Normal; // Win+Up may have maximised it
+        (Width, Height) = (Math.Max(MinWidth, _settings.WindowWidth), FullHeight);
+        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).EnsureHandle());
+        Prepare();
+        FitHeight();
+        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).Handle); // again, for the new height
+        LastCursor = _cursorWhenOpened = Native.CursorPosition();
+        AnimateIn();
+        Show();
+        Activate();
+        SearchBox.Focus();
+    }
+
+    internal void Prepare()
+    {
+        ShowSettings(false);
+        EndUndo();
+        SearchBox.Clear();
+        List.SelectedIndex = -1;
+        ((RadioButton)Filters.Children[0]).IsChecked = true;
+        EnterLabel.Text = _pasteTarget != 0 ? "Paste" : "Copy";
+        ShowPauseState();
+        Refresh();
+    }
+
+    private void ShowPauseState()
+    {
+        PausedNote.Visibility = _settings.Paused ? Visibility.Visible : Visibility.Collapsed;
+        PauseButton.Content = _settings.Paused ? "\uE768" : "\uE769";
+        string label = _settings.Paused ? "Resume recording" : "Pause recording";
+        PauseButton.ToolTip = label;
+        System.Windows.Automation.AutomationProperties.SetName(PauseButton, label);
+    }
+
+    private void AnimateIn()
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var time = TimeSpan.FromMilliseconds(140);
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, time) { EasingFunction = ease });
+        Slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, time) { EasingFunction = ease });
+    }
+
+    private int FilterIndex => Filters.Children.OfType<RadioButton>().ToList().FindIndex(r => r.IsChecked == true);
+
+    private bool PassesFilter(ClipItem item) => FilterIndex switch
+    {
+        1 => item.Kind == ClipKind.Text,
+        2 => item.Kind == ClipKind.Image,
+        3 => item.Kind == ClipKind.Files,
+        4 => item.Pinned,
+        _ => true,
+    };
+
+    /// <summary>The width without the margins and the icon. An image item is as high as four items with one line of text (4 × 40, less 12 around the image).</summary>
+    private Size RoomForImages => new((ActualWidth > 0 ? ActualWidth : Width) / Zoom - 80, 148);
+
+    private void Refresh()
+    {
+        var selected = (List.SelectedItem as ClipRow)?.Item;
+        int index = List.SelectedIndex;
+        var rows = _store.Search(SearchBox.Text).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages)).ToList();
+        bool byDay = Look.Of(_settings.Look).ByDay;
+        if (byDay)
+        {
+            // Restoring a deleted item can leave the times out of order, and a group must be in one piece.
+            var order = rows.Select(r => r.Day).Distinct().ToList();
+            rows = [.. rows.OrderBy(r => order.IndexOf(r.Day))];
+        }
+        StopScrolling();
+        StopHover(animate: false); // the thumbnail it belongs to is about to be replaced
+        _newRows = true;
+        List.ItemsSource = rows;
+        // The list keeps its grouping when it gets new rows. A second one would nest the headings.
+        if (!byDay) List.Items.GroupDescriptions.Clear();
+        else if (List.Items.GroupDescriptions.Count == 0) List.Items.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ClipRow.Day)));
+        int same = rows.FindIndex(r => r.Item == selected);
+        Select(same >= 0 ? same : index);
+        SearchHint.Text = $"Search {_store.Items.Count} items";
+        EmptyNote.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = _store.Items.Count == 0 ? "Copy something and it will show up here"
+            : SearchBox.Text.Trim().Length > 0 ? "No matches" : "Nothing here yet";
+    }
+
+    private void Select(int index)
+    {
+        StopScrolling();
+        if (List.Items.Count == 0) return;
+        List.SelectedIndex = Math.Clamp(index, 0, List.Items.Count - 1);
+        List.ScrollIntoView(List.SelectedItem);
+        // Not only to the first row, but also to the heading above it.
+        if (List.SelectedIndex == 0 && VisualTreeHelper.GetChildrenCount(List) > 0) Find<ScrollViewer>(List)?.ScrollToTop();
+    }
+
+    private static T? Find<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if ((child as T ?? Find<T>(child)) is { } found) return found;
+        }
+        return null;
+    }
+
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        List.SelectedIndex = -1; // a new search starts at the first match
+        Refresh();
+    }
+
+    private void OnFilterChanged(object sender, RoutedEventArgs e)
+    {
+        List.SelectedIndex = -1;
+        Refresh();
+    }
+
+    private void MoveFilter(int step)
+    {
+        int count = Filters.Children.Count;
+        ((RadioButton)Filters.Children[(FilterIndex + step + count) % count]).IsChecked = true;
+    }
+
+    private void OnPauseClick(object sender, RoutedEventArgs e)
+    {
+        PauseToggled?.Invoke();
+        ShowPauseState();
+    }
+
+    private void OnGearSwitched(object sender, RoutedEventArgs e) => ShowSettings(SettingsButton.IsChecked == true);
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        StopHover();
+        if (SettingsOpen)
+        {
+            if (Keyboard.FocusedElement is ComboBoxItem) return; // an open list of choices gets its own keys
+            if (SettingsPage.IsRecordingHotkey || e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
+            ShowSettings(false);
+            e.Handled = true;
+            return;
+        }
+        var item = (List.SelectedItem as ClipRow)?.Item;
+        bool cursorAtEnd = SearchBox.SelectionLength == 0 && SearchBox.CaretIndex == SearchBox.Text.Length;
+        e.Handled = true;
+        switch (e.Key)
+        {
+            case Key.Escape: Hide(); break;
+            case Key.Down: Select(List.SelectedIndex + 1); break;
+            case Key.Up: Select(List.SelectedIndex - 1); break;
+            case Key.PageDown: Select(List.SelectedIndex + 6); break;
+            case Key.PageUp: Select(List.SelectedIndex - 6); break;
+            case Key.Enter when item != null && !e.IsRepeat:
+                PasteRequested?.Invoke(item, Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
+                break;
+            case Key.Tab when (Keyboard.Modifiers & ~ModifierKeys.Shift) == 0:
+                MoveFilter(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
+                break;
+            case Key.P when item != null && Keyboard.Modifiers == ModifierKeys.Control: _store.TogglePin(item); break;
+            // In the middle of the search text, Delete edits the text as usual.
+            case Key.Delete when item != null && cursorAtEnd && !e.IsRepeat: Delete(item); break;
+            case Key.Z when _removed.Count > 0 && Keyboard.Modifiers == ModifierKeys.Control: Undo(); break;
+            case Key.F2 when !e.IsRepeat:
+                ChangeLook(Look.Other(_settings.Look));
+                ShowToast($"Look: {Look.Of(_settings.Look).Name}");
+                break;
+            case Key.OemPlus or Key.Add when Keyboard.Modifiers.HasFlag(ModifierKeys.Control): Resize(Settings.NextScale(_settings.Scale, 1)); break;
+            case Key.OemMinus or Key.Subtract when Keyboard.Modifiers == ModifierKeys.Control: Resize(Settings.NextScale(_settings.Scale, -1)); break;
+            case Key.D0 or Key.NumPad0 when Keyboard.Modifiers == ModifierKeys.Control: Resize(100); break;
+            case Key.Apps when item != null: OpenMenu(item, atMouse: false); break;
+            default: e.Handled = false; break;
+        }
+    }
+
+    private void Resize(int scale)
+    {
+        ChangeText(_settings.Font, _settings.TextSize, scale);
+        ShowToast($"Size: {scale} %");
+    }
+
+    /// <summary>
+    /// The highlight follows the mouse. WPF also reports a move when the list opens or scrolls under a
+    /// resting mouse; that must not take the highlight away from the keyboard.
+    /// </summary>
+    private void OnItemMouseMove(object sender, MouseEventArgs e)
+    {
+        var cursor = Native.CursorPosition();
+        if (cursor == LastCursor) return;
+        double down = _justEntered ? 0 : cursor.Y - LastCursor.Y; // the last position was before it left
+        _justEntered = false;
+        LastCursor = cursor;
+        var item = (ListBoxItem)sender;
+        item.IsSelected = true;
+        if (down != 0) _lastDown = down;
+        if (down != 0) Reveal(item, upwards: down < 0);
+        Underline(LinkTextAt(item, e.GetPosition));
+        bool onButton = e.OriginalSource is DependencyObject source && IsInsideButton(source); // those explain themselves
+        Details.MouseMoved(onButton ? null : item.DataContext as ClipRow, cursor,
+            onImage: e.OriginalSource is Border { Background: ImageBrush }); // not beside it, where nothing is enlarged
+    }
+
+    private readonly SmoothScroll _scroll = new();
+    internal EdgeScroll Edge { get; }
+    private double _lastDown;
+
+    private void StopScrolling()
+    {
+        _scroll.Stop();
+        Edge.Stop();
+    }
+
+    private bool _justEntered;
+    private void OnListEntered(object sender, MouseEventArgs e) => _justEntered = true;
+
+    private void OnListLeft(object sender, MouseEventArgs e) => ListLeft();
+
+    /// <summary>The mouse went on beyond the list, so the list goes on too, see <see cref="EdgeScroll"/>.</summary>
+    internal void ListLeft()
+    {
+        var cursor = Edge.Cursor();
+        if (!IsActive && !Edge.IsTested || SettingsOpen || Edge.SideOf(cursor) is not { } side) return;
+        double down = cursor.Y - LastCursor.Y;
+        if (Math.Abs(down) < 1) down = _lastDown;
+        // Out at the top or the bottom, or at a side shortly after the list moved.
+        bool justMoved = _scroll.LastUsed is { IsRunning: true } used && used.Elapsed < TimeSpan.FromSeconds(1);
+        if (down != 0 && (side == Math.Sign(down) || side == 0 && justMoved))
+        {
+            StopHover();
+            _scroll.Stop();
+            Edge.Start(Math.Sign(down));
+        }
+    }
+
+    /// <summary>The highlight stays in view: on the row next to the edge the list moves towards.</summary>
+    private void SelectAtEdge(int direction)
+    {
+        double y = direction < 0 ? 30 : ListArea.ActualHeight - 38;
+        for (var hit = List.InputHitTest(ListArea.TranslatePoint(new Point(40, y), List)) as DependencyObject; hit != null;
+             hit = hit is Visual ? VisualTreeHelper.GetParent(hit) : LogicalTreeHelper.GetParent(hit))
+            if (hit is ListBoxItem row) { row.IsSelected = true; return; }
+    }
+
+    /// <summary>
+    /// A row that is cut off at the edge the mouse moves towards glides into view. It stops a little before the edge,
+    /// so that the next row can be reached the same way.
+    /// </summary>
+    internal void Reveal(ListBoxItem row, bool upwards)
+    {
+        const double topRoom = 22, bottomRoom = 30; // where the list fades out
+        if (Find<ScrollViewer>(List) is not { ScrollableHeight: > 0 } scroller || !ListArea.IsAncestorOf(row)) return;
+        double top = row.TranslatePoint(new Point(), ListArea).Y, bottom = top + row.ActualHeight;
+        int index = List.ItemContainerGenerator.IndexFromContainer(row);
+        if (upwards && top < topRoom)
+            _scroll.To(scroller, index == 0 ? 0 : scroller.VerticalOffset + top - topRoom); // at the first row, its heading too
+        else if (!upwards && bottom > ListArea.ActualHeight - bottomRoom)
+            _scroll.To(scroller, index == List.Items.Count - 1 ? scroller.ScrollableHeight : scroller.VerticalOffset + bottom - ListArea.ActualHeight + bottomRoom);
+    }
+
+    private void OnItemMouseLeave(object sender, MouseEventArgs e)
+    {
+        Details.Close();
+        Underline(null);
+    }
+
+    /// <summary>The text of an item that is a link, if the point (relative to that text) is on its letters and not beside them.</summary>
+    internal static TextBlock? LinkTextAt(ListBoxItem item, Func<IInputElement, Point> position)
+    {
+        if (item.DataContext is not ClipRow { Item.Link: not null } || FindText(item) is not { } text) return null;
+        return text.InputHitTest(position(text)) is Run ? text : null;
+    }
+
+    private static TextBlock? FindText(DependencyObject parent)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is TextBlock text && Highlight.GetContent(text) != null) return text;
+            if (FindText(child) is { } deeper) return deeper;
+        }
+        return null;
+    }
+
+    // A link is underlined while the mouse is on its letters: a click opens it there.
+    private TextBlock? _underlined;
+
+    internal void Underline(TextBlock? text)
+    {
+        if (text == _underlined) return;
+        foreach (var run in _underlined?.Inlines.ToList() ?? []) run.TextDecorations = null;
+        foreach (var run in text?.Inlines.ToList() ?? []) run.TextDecorations = TextDecorations.Underline;
+        _underlined = text;
+    }
+
+    internal void ClickItem(ClipRow row, bool onLinkText)
+    {
+        if (onLinkText && row.Item.Link is { } link && Keyboard.Modifiers == ModifierKeys.None) OpenLink(link);
+        else PasteRequested?.Invoke(row.Item, Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
+    }
+
+    private void OnItemClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && IsInsideButton(source)) return;
+        var item = (ListBoxItem)sender;
+        if (item.DataContext is ClipRow row) ClickItem(row, LinkTextAt(item, e.GetPosition) != null);
+    }
+
+    private static bool IsInsideButton(DependencyObject? element)
+    {
+        while (element is not null and not ListBoxItem)
+        {
+            if (element is Button) return true;
+            // Over text the source is a piece of the text, which is not a visual.
+            element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+        }
+        return false;
+    }
+
+    private void OnPinClick(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is ClipRow row) _store.TogglePin(row.Item);
+    }
+
+    private void OnDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is ClipRow row) Delete(row.Item);
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // Alt+F4 hides the window. (App.Shutdown ignores this cancel.)
+        e.Cancel = true;
+        Hide();
+        base.OnClosing(e);
+    }
+}
+
+/// <summary>How one item is shown in the list.</summary>
+public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? thumbnails = null, double dpi = 1,
+    Size? roomForImage = null) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private readonly Size _room = roomForImage ?? new(400, 148);
+
+    public ClipItem Item => item;
+
+    private readonly ContentKind _kind = ContentKind.Of(item);
+    public string Glyph => _kind.Glyph;
+    public string KindLabel => ContentKind.Describe(item);
+    public string SpokenName => $"{KindLabel}: {Preview}";
+    public Brush KindBrush => SystemParameters.HighContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(_kind.Color(Theme.Dark));
+    /// <summary>A light tint of the same colour, behind the icon.</summary>
+    public Brush KindBackground => SystemParameters.HighContrast ? Brushes.Transparent
+        : new SolidColorBrush(_kind.Color(Theme.Dark)) { Opacity = 0.16 };
+    /// <summary>The heading above it when the list is grouped by day.</summary>
+    public string Day { get; } = Look.DayOf(item.Pinned, item.LastUsedUtc.ToLocalTime(), DateTime.Now);
+    public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";
+    public string PinLabel => item.Pinned ? "Unpin" : "Pin";
+
+    public MarkedText MarkedPreview => new(Preview, query);
+
+    /// <summary>The searched words are so far into the text that the row starts shortly before them.</summary>
+    public bool StartsLater => _start.Value > 0;
+    private readonly Lazy<int> _start = new(() =>
+        MarkedText.Find(item.Text ?? "", query) is { Start: > 70 } match ? match.Start : 0);
+
+    /// <summary>Where the searched words are in the image, to mark them there.</summary>
+    public IReadOnlyList<Rect> PlacesInImage => _places ??= item.FindInImage(query);
+    private IReadOnlyList<Rect>? _places;
+    public double ImageAspect => (double)Math.Max(1, item.Width) / Math.Max(1, item.Height);
+
+    private string? _preview;
+    public string Preview => _preview ??= BuildPreview();
+    private string BuildPreview() => item.Kind switch
+    {
+        ClipKind.Image => $"{item.Width} × {item.Height}",
+        ClipKind.Files => string.Join(", ", item.Files.Take(20).Select(NameOf)),
+        _ => OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: 30)),
+    };
+
+    private static string OnOneLine(string text) => string.Join(' ', text[..Math.Min(text.Length, 2000)]
+        .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>What the list leaves out; the right-click menu shows it.</summary>
+    public string Detail
+    {
+        get
+        {
+            var parts = new List<string>();
+            if (item.Kind == ClipKind.Image) parts.Add(Preview);
+            if (item.SourceApp != null) parts.Add(item.SourceApp);
+            parts.Add(Age(DateTime.UtcNow - item.LastUsedUtc));
+            if (item.Files.Count == 1) parts.Add(item.Files[0]); // last, because a long path gets cut off
+            return KindLabel + "  ·  " + string.Join("  ·  ", parts);
+        }
+    }
+
+    /// <summary>The same with more room: a name and a value for each line.</summary>
+    public IEnumerable<(string Name, string Value)> Details
+    {
+        get
+        {
+            yield return ("Kind", KindLabel);
+            // Folders can have a dot in their name too, but that is no extension.
+            var extensions = item.IsFolder ? [] : item.Files.Select(f => Path.GetExtension(f).ToLowerInvariant()).Where(e => e.Length > 1).Distinct().ToList();
+            if (extensions.Count > 0)
+                yield return (extensions.Count == 1 ? "Extension" : "Extensions", string.Join(", ", extensions.Take(6)) + (extensions.Count > 6 ? "…" : ""));
+            if (item.Kind == ClipKind.Image) yield return ("Size", $"{Preview} pixels");
+            if (item.Text is { } text)
+            {
+                int lines = text.Trim().Count(c => c == '\n') + 1;
+                yield return ("Length", $"{text.Length:N0} character{(text.Length == 1 ? "" : "s")}{(lines > 1 ? $", {lines:N0} lines" : "")}");
+            }
+            if (item.Link != null) yield return ("Click", "the text to open it, beside the text to copy it");
+            if (item.SourceApp != null) yield return ("From", item.SourceApp);
+            var used = item.LastUsedUtc.ToLocalTime();
+            string age = Age(DateTime.UtcNow - item.LastUsedUtc), date = used.ToString("d");
+            yield return ("Last used", age == date ? used.ToString("g") : $"{age} ({used:t})");
+            if (item.Files.Count == 0) yield break;
+            const int most = 4;
+            string more = item.Files.Count > most ? $"\nand {item.Files.Count - most} more" : "";
+            yield return (item.Files.Count == 1 ? "Place" : "Places", string.Join('\n', item.Files.Take(most)) + more);
+        }
+    }
+
+    /// <summary>The stored one is small and looks soft; asking for it also fetches a sharp one.</summary>
+    public BitmapSource? Thumbnail
+    {
+        get
+        {
+            if (item.Thumbnail == null) return null;
+            if (thumbnails?.Find(item) is { } sharp) return sharp;
+            _ = thumbnails?.LoadAsync(item, (int)Math.Ceiling(ThumbnailWidth * dpi),
+                () => PropertyChanged?.Invoke(this, new(nameof(Thumbnail))));
+            return ClipboardFormats.DecodePng(new MemoryStream(item.Thumbnail));
+        }
+    }
+    /// <summary>A picture needs no title; its size is in the line below.</summary>
+    public Visibility TitleVisibility => item.Kind == ClipKind.Image ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility ThumbnailVisibility => item.Thumbnail == null ? Visibility.Collapsed : Visibility.Visible;
+
+    private double ThumbnailScale =>
+        Math.Min(1, Math.Min(_room.Width / Math.Max(1, item.Width), _room.Height / Math.Max(1, item.Height)));
+    public double ThumbnailWidth => Math.Max(16, item.Width * ThumbnailScale);
+    public double ThumbnailHeight => Math.Max(16, item.Height * ThumbnailScale);
+
+    /// <summary>The colour itself when the text is a hex colour.</summary>
+    public Brush? Swatch => item.HexColour is { } hex ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) : null;
+    public Visibility SwatchVisibility => Swatch == null ? Visibility.Collapsed : Visibility.Visible;
+
+    private static string NameOf(string path) =>
+        Path.GetFileName(path.TrimEnd('\\')) is { Length: > 0 } name ? name : path; // "C:\" has no name
+
+    private string Age(TimeSpan age) => age switch
+    {
+        { TotalMinutes: < 1 } => "just now",
+        { TotalHours: < 1 } => $"{(int)age.TotalMinutes} min ago",
+        { TotalDays: < 1 } => $"{(int)age.TotalHours} h ago",
+        _ => item.LastUsedUtc.ToLocalTime().ToString("d"),
+    };
+}

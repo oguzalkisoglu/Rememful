@@ -1,0 +1,37 @@
+# Pushing a tag such as v0.9.50 tests, packs and publishes that version. Installed copies then update themselves.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TOKEN: ${{ github.token }}
+      REPO: https://github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: The tag must match the version in the project
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content src/IRemember/IRemember.csproj)).SelectSingleNode('//Version').InnerText
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME, but the project says $version" }
+      - name: Get the previous version, so that updates only contain what changed
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl $env:REPO --token $env:TOKEN --outputDir artifacts/releases
+          if ($LASTEXITCODE -ne 0) { Write-Host 'No previous version; continuing without it.' }
+          exit 0
+      - name: Test and pack
+        shell: pwsh
+        run: ./package.ps1
+      - name: Publish
+        shell: pwsh
+        run: dotnet vpk upload github --repoUrl $env:REPO --token $env:TOKEN --outputDir artifacts/releases --publish --releaseName "IRemember $env:GITHUB_REF_NAME" --tag $env:GITHUB_REF_NAME

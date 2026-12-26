@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The Windows version gives access to the built-in text recognition; 1809 and later can run the app. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <Version>0.9.50</Version>
+    <!-- The .NET runtime that ships inside the installer. Raise it when a security update comes out. -->
+    <BundledRuntimeVersion>10.0.16</BundledRuntimeVersion>
+    <Product>IRemember</Product>
+    <Description>Clipboard history manager</Description>
+    <StartupObject>IRemember.Program</StartupObject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- Only for the tray icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF0001: ThemeMode (the Windows 11 look) is still marked experimental.
+         WFO0003: DPI awareness is set in the manifest because this is a WPF app. -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+    <Resource Include="app.ico" />
+    <InternalsVisibleTo Include="IRemember.LiveChecks" />
+    <InternalsVisibleTo Include="IRemember.Tests" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <!-- RuntimeFrameworkVersion would do this too, but it also changes the Windows SDK reference and fails. -->
+  <Target Name="UseBundledRuntimeVersion" BeforeTargets="ProcessFrameworkReferences" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <FrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms"
+                          RuntimeFrameworkVersion="$(BundledRuntimeVersion)" />
+    </ItemGroup>
+  </Target>
+</Project>

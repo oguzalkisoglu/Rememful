@@ -1,0 +1,107 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Windows;
+
+namespace IRemember;
+
+public enum ClipKind { Text, Image, Files }
+
+/// <summary>One history entry. Full-size images live in <see cref="HistoryStore"/>, not here.</summary>
+public sealed class ClipItem
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public ClipKind Kind { get; init; }
+    public string Hash { get; init; } = "";
+    public string? Text { get; init; }
+    public string? Html { get; set; }
+    public string? Rtf { get; set; }
+    public List<string> Files { get; init; } = [];
+    /// <summary>The files are folders. Noted while copying, when they certainly can be reached.</summary>
+    public bool IsFolder { get; set; }
+    public byte[]? Thumbnail { get; init; }
+    public int Width { get; init; }
+    public int Height { get; init; }
+    public long ImageBytes { get; init; }
+    /// <summary>The words in the image with one space between them; null until they have been read, "" when there are none.</summary>
+    public string? ImageText { get; set; }
+    /// <summary>Where each of those words is: left, top, width and height, in 1/10000 of the image. Kept small, as it is saved often.</summary>
+    public int[]? ImageTextPlaces { get; set; }
+    /// <summary>How it was read: <see cref="TextRecognizer.Language"/>. When that changes, it is worth reading again.</summary>
+    public string? ImageTextLanguage { get; set; }
+    public string? SourceApp { get; set; }
+    public DateTime LastUsedUtc { get; set; } = DateTime.UtcNow;
+    public bool Pinned { get; set; }
+
+    public static ClipItem FromText(string text, string? html = null, string? rtf = null) => new()
+    {
+        Kind = ClipKind.Text, Text = text, Html = html, Rtf = rtf,
+        Hash = HashOf(ClipKind.Text, Encoding.UTF8.GetBytes(text)),
+    };
+
+    public static ClipItem FromFiles(IEnumerable<string> files)
+    {
+        var list = files.ToList();
+        return new()
+        {
+            Kind = ClipKind.Files, Files = list, IsFolder = list.Count > 0 && list.All(Directory.Exists),
+            Hash = HashOf(ClipKind.Files, Encoding.UTF8.GetBytes(string.Join('\n', list))),
+        };
+    }
+
+    public static ClipItem FromImage(byte[] png, byte[] thumbnail, int width, int height) => new()
+    {
+        Kind = ClipKind.Image, Thumbnail = thumbnail, Width = width, Height = height,
+        ImageBytes = png.LongLength, Hash = HashOf(ClipKind.Image, png),
+    };
+
+    public void SetImageWords(IEnumerable<ImageWord> words, string language)
+    {
+        var list = words.Where(w => w.Text.Length > 0 && !w.Text.Any(char.IsWhiteSpace)).ToList();
+        ImageText = string.Join(' ', list.Select(w => w.Text));
+        ImageTextPlaces = list.SelectMany(w => new[] { w.Place.X, w.Place.Y, w.Place.Width, w.Place.Height })
+            .Select(v => (int)Math.Round(v * 10000)).ToArray();
+        ImageTextLanguage = language;
+    }
+
+    /// <summary>Where the searched words are in the image. A word that matches in part counts as a whole.</summary>
+    public IReadOnlyList<Rect> FindInImage(string query)
+    {
+        var found = new List<Rect>();
+        if (string.IsNullOrEmpty(ImageText) || ImageTextPlaces == null || query.Length == 0) return found;
+        var words = ImageText.Split(' ');
+        var matches = MarkedText.FindAll(ImageText, query).ToList();
+        var misread = matches.Count == 0 ? Misreading.Find(words, query) : [];
+        int start = 0;
+        for (int i = 0; i < words.Length && 4 * i + 4 <= ImageTextPlaces.Length; i++)
+        {
+            int end = start + words[i].Length;
+            if (misread.Contains(i) || matches.Exists(m => m.Start < end && m.Start + m.Length > start))
+            {
+                var p = ImageTextPlaces.AsSpan(4 * i, 4);
+                found.Add(new Rect(p[0] / 10000.0, p[1] / 10000.0, p[2] / 10000.0, p[3] / 10000.0));
+            }
+            start = end + 1;
+        }
+        return found;
+    }
+
+    /// <summary>The address when the text is nothing but a web link.</summary>
+    [JsonIgnore]
+    public Uri? Link => Text is { Length: < 2000 } text && !text.Trim().Any(char.IsWhiteSpace)
+        && Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is ("http" or "https") ? uri : null;
+
+    /// <summary>The text when it is nothing but a hex colour such as #2F6FDE.</summary>
+    [JsonIgnore]
+    public string? HexColour => Text is { Length: < 20 } text && text.Trim() is { Length: 4 or 7 } hex
+        && hex[0] == '#' && hex.Skip(1).All(char.IsAsciiHexDigit) ? hex : null;
+
+    private static string HashOf(ClipKind kind, byte[] content) =>
+        $"{kind}:{Convert.ToHexString(SHA256.HashData(content))}";
+
+    public bool Matches(string query)
+    {
+        return Has(Text) || FindInImage(query).Count > 0 || Has(SourceApp) || Files.Any(Has) || Has(Kind.ToString()) || Has(ContentKind.Of(this).Label);
+        bool Has(string? s) => s != null && MarkedText.Find(s, query) != null;
+    }
+}
