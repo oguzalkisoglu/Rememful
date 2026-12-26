@@ -5,25 +5,24 @@ namespace Rememful.Tests;
 public class LookTests
 {
     [Theory]
-    [InlineData(true, 40, "Pinned")]
-    [InlineData(false, 0, "Last hour")]
-    [InlineData(false, 1, "Yesterday")]
-    [InlineData(false, 6, "Wednesday")]
-    [InlineData(false, 7, "Earlier")]
-    [InlineData(false, -1, "Today")] // the clock was set back
-    public void Items_are_grouped_by_calendar_day(bool pinned, int daysAgo, string heading)
+    [InlineData(0, "Last hour")]
+    [InlineData(1, "Yesterday")]
+    [InlineData(6, "Wednesday")]
+    [InlineData(7, "Earlier")]
+    [InlineData(-1, "Today")] // the clock was set back
+    public void Items_are_grouped_by_calendar_day(int daysAgo, string heading)
     {
         var now = new DateTime(2026, 3, 10, 0, 5, 0); // shortly after midnight
-        Assert.Equal(heading, Look.DayOf(pinned, now.AddDays(-daysAgo), now));
+        Assert.Equal(heading, Look.DayOf(now.AddDays(-daysAgo), now));
     }
 
     [Fact]
     public void The_last_hour_comes_before_the_day()
     {
         var now = new DateTime(2026, 3, 10, 0, 5, 0);
-        Assert.Equal("Last hour", Look.DayOf(false, now.AddMinutes(-59), now));
-        Assert.Equal("Yesterday", Look.DayOf(false, now.AddMinutes(-61), now));
-        Assert.Equal("Today", Look.DayOf(false, now.AddHours(13), now.AddHours(15)));
+        Assert.Equal("Last hour", Look.DayOf(now.AddMinutes(-59), now));
+        Assert.Equal("Yesterday", Look.DayOf(now.AddMinutes(-61), now));
+        Assert.Equal("Today", Look.DayOf(now.AddHours(13), now.AddHours(15)));
     }
 
     [Fact]

@@ -34,10 +34,11 @@ public sealed class HistoryStore
     public long MaxImageBytes { get; init; } = 500L * 1024 * 1024;
     public IReadOnlyList<ClipItem> Items => _items;
 
+    /// <summary>The last used first; pinned items stay in their place.</summary>
     public IEnumerable<ClipItem> Search(string query)
     {
         query = query.Trim();
-        return _items.Where(i => query.Length == 0 || i.Matches(query)).OrderByDescending(i => i.Pinned);
+        return _items.Where(i => query.Length == 0 || i.Matches(query));
     }
 
     /// <summary>Adds an item, or moves the existing copy of the same content to the top.</summary>

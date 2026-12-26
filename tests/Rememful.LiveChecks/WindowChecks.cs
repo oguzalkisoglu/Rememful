@@ -359,6 +359,12 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         var (links, texts, images) = (Shown("Links"), Shown("Text"), Shown("Images"));
         Check.That(links.Count == 1 && links[0] == _link, "the Links filter shows only links");
         Check.That(texts.Contains(_link) && texts.Contains(_long), "the Text filter shows links too");
+        var before = Shown("All");
+        _store.TogglePin(_link);
+        var after = Shown("All");
+        Check.That(before.IndexOf(_link) > 0 && before.SequenceEqual(after), "a pinned item stays in its place in All");
+        Check.That(Shown("Pinned") is [var pinned] && pinned == _link, "the Pinned filter shows it");
+        _store.TogglePin(_link);
         Check.That(images.Count == 1 && images[0] == _image, "the Images filter shows only images");
         filters[0].IsChecked = true;
     }

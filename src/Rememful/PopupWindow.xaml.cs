@@ -761,7 +761,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     public Brush KindBackground => SystemParameters.HighContrast ? Brushes.Transparent
         : new SolidColorBrush(_kind.Color(Theme.Dark)) { Opacity = 0.16 };
     /// <summary>The heading above it when the list is grouped by day.</summary>
-    public string Day { get; } = Look.DayOf(item.Pinned, item.LastUsedUtc.ToLocalTime(), DateTime.Now);
+    public string Day { get; } = Look.DayOf(item.LastUsedUtc.ToLocalTime(), DateTime.Now);
     public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";
     public string PinLabel => item.Pinned ? "Unpin" : "Pin";
 

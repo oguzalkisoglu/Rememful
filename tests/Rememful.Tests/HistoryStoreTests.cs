@@ -121,13 +121,13 @@ public sealed class HistoryStoreTests : IDisposable
     }
 
     [Fact]
-    public void Search_ignores_case_and_lists_pinned_first()
+    public void Search_ignores_case_and_keeps_pinned_items_in_order()
     {
         var store = New();
         store.TogglePin(store.Add(ClipItem.FromText("Hello old")));
         store.Add(ClipItem.FromText("hello new"));
         store.Add(ClipItem.FromText("other"));
-        Assert.Equal(["Hello old", "hello new"], store.Search(" HELLO ").Select(i => i.Text));
+        Assert.Equal(["hello new", "Hello old"], store.Search(" HELLO ").Select(i => i.Text));
     }
 
     [Fact]

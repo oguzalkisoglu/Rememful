@@ -17,7 +17,7 @@ public sealed record Look
     public bool ShowsKeys { get; init; }
     /// <summary>How far from the start of a row the highlight begins.</summary>
     public double HighlightInset { get; init; }
-    /// <summary>Headings: Pinned, Last hour, Today, Yesterday and so on.</summary>
+    /// <summary>Headings: Last hour, Today, Yesterday and so on.</summary>
     public bool ByDay { get; init; }
 
     private static readonly Look Clean = new() { Name = "Clean", Description = "Only your items, and the most of them" };
@@ -27,9 +27,8 @@ public sealed record Look
     public static AppLook Other(AppLook look) => look == AppLook.Clean ? AppLook.Timeline : AppLook.Clean;
 
     /// <summary>The heading an item belongs under; both times are local.</summary>
-    public static string DayOf(bool pinned, DateTime used, DateTime now) => (now.Date - used.Date).Days switch
+    public static string DayOf(DateTime used, DateTime now) => (now.Date - used.Date).Days switch
     {
-        _ when pinned => "Pinned",
         _ when used <= now && now - used < TimeSpan.FromHours(1) => "Last hour",
         <= 0 => "Today",
         1 => "Yesterday",
