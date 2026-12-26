@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
@@ -32,6 +33,8 @@ public sealed class ClipItem
     public string? SourceApp { get; set; }
     public DateTime LastUsedUtc { get; set; } = DateTime.UtcNow;
     public bool Pinned { get; set; }
+    /// <summary>A short name the user gave it. Typing that name finds the item first.</summary>
+    public string? Name { get; set; }
 
     public static ClipItem FromText(string text, string? html = null, string? rtf = null) => new()
     {
@@ -86,6 +89,29 @@ public sealed class ClipItem
         return found;
     }
 
+    /// <summary>
+    /// Several items as one, in the given order: the files together, or else everything as text with each item on its own
+    /// line. Images cannot take part, see <see cref="CanCombine"/>.
+    /// </summary>
+    public static ClipItem Combine(IReadOnlyList<ClipItem> items)
+    {
+        if (items.All(i => i.Kind == ClipKind.Files)) return FromFiles(items.SelectMany(i => i.Files).Distinct());
+        return FromText(string.Join(Environment.NewLine, items.SelectMany(i => i.Kind == ClipKind.Files ? i.Files : [i.Text!.Trim('\r', '\n')])));
+    }
+
+    [JsonIgnore]
+    public bool CanCombine => Kind != ClipKind.Image;
+
+    /// <summary>How well the name fits what was typed: 0 is the whole name, 1 its beginning, 2 neither.</summary>
+    public int NameRank(string query)
+    {
+        if (string.IsNullOrEmpty(Name) || query.Length == 0) return 2;
+        const CompareOptions loosely = CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace;
+        // Both, because in Turkish "IBAN" and "iban" are different words.
+        CompareInfo[] ways = [CultureInfo.CurrentCulture.CompareInfo, CultureInfo.InvariantCulture.CompareInfo];
+        return ways.Any(w => w.Compare(Name, query, loosely) == 0) ? 0 : ways.Any(w => w.IsPrefix(Name, query, loosely)) ? 1 : 2;
+    }
+
     /// <summary>The address when the text is nothing but a web link.</summary>
     [JsonIgnore]
     public Uri? Link => Text is { Length: < 2000 } text && !text.Trim().Any(char.IsWhiteSpace)
@@ -101,7 +127,7 @@ public sealed class ClipItem
 
     public bool Matches(string query)
     {
-        return Has(Text) || FindInImage(query).Count > 0 || Has(SourceApp) || Files.Any(Has) || Has(Kind.ToString()) || Has(ContentKind.Of(this).Label);
+        return NameRank(query) < 2 || Has(Name) || Has(Text) || FindInImage(query).Count > 0 || Has(SourceApp) || Files.Any(Has) || Has(Kind.ToString()) || Has(ContentKind.Of(this).Label);
         bool Has(string? s) => s != null && MarkedText.Find(s, query) != null;
     }
 }

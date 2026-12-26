@@ -33,8 +33,8 @@ public partial class PopupWindow : Window
     private Point _cursorWhenOpened = new(double.NaN, double.NaN);
     internal Point LastCursor { get; set; }
 
-    /// <summary>Item, plain text only, and the window to paste into (0 = only copy).</summary>
-    public event Action<ClipItem, bool, nint>? PasteRequested;
+    /// <summary>One item or several together, plain text only, and the window to paste into (0 = only copy).</summary>
+    public event Action<IReadOnlyList<ClipItem>, bool, nint>? PasteRequested;
     public event Action? PauseToggled;
     /// <summary>The user dragged the window to another size; it is already in the settings object.</summary>
     public event Action? SizeChosen;
@@ -176,7 +176,7 @@ public partial class PopupWindow : Window
         Look.Apply(this, _settings.Look, glass);
         Look.ApplyToSearch(SearchBox, _settings.Look, glass);
         var look = Look.Of(_settings.Look);
-        KeysBar.Visibility = look.ShowsKeys ? Visibility.Visible : Visibility.Collapsed;
+        ShowBars();
         ListPage.Margin = new(0, -36, 0, 0); // beside the buttons above
         SearchArea.Margin = new(look.ShowsKeys ? 16 : 12, 9, 76, 0);
         // In Clean the search text starts exactly above the text of the items.
@@ -422,10 +422,12 @@ public partial class PopupWindow : Window
     {
         ShowSettings(false);
         EndUndo();
+        EndNaming();
+        ClearPicks();
         SearchBox.Clear();
         List.SelectedIndex = -1;
         ((RadioButton)Filters.Children[0]).IsChecked = true;
-        EnterLabel.Text = _pasteTarget != 0 ? "Paste" : "Copy";
+        PickPaste.Content = EnterLabel.Text = _pasteTarget != 0 ? "Paste" : "Copy";
         ShowPauseState();
         Refresh();
     }
@@ -468,6 +470,8 @@ public partial class PopupWindow : Window
         var selected = (List.SelectedItem as ClipRow)?.Item;
         int index = List.SelectedIndex;
         var rows = _store.Search(SearchBox.Text).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages)).ToList();
+        _picked.RemoveAll(i => !_store.Items.Contains(i));
+        ShowPicks(rows);
         bool byDay = Look.Of(_settings.Look).ByDay;
         if (byDay)
         {
@@ -513,12 +517,14 @@ public partial class PopupWindow : Window
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EndNaming();
         List.SelectedIndex = -1; // a new search starts at the first match
         Refresh();
     }
 
     private void OnFilterChanged(object sender, RoutedEventArgs e)
     {
+        EndNaming();
         List.SelectedIndex = -1;
         Refresh();
     }
@@ -549,18 +555,29 @@ public partial class PopupWindow : Window
             e.Handled = true;
             return;
         }
+        if (_naming != null)
+        {
+            e.Handled = e.Key is Key.Enter or Key.Escape or Key.Tab;
+            if (e.Key == Key.Enter && !e.IsRepeat) SaveName();
+            else if (e.Key == Key.Escape) EndNaming();
+            return;
+        }
         var item = (List.SelectedItem as ClipRow)?.Item;
         bool cursorAtEnd = SearchBox.SelectionLength == 0 && SearchBox.CaretIndex == SearchBox.Text.Length;
         e.Handled = true;
         switch (e.Key)
         {
+            case Key.Escape when _picked.Count > 0: ClearPicks(); break;
             case Key.Escape: Hide(); break;
             case Key.Down: Select(List.SelectedIndex + 1); break;
             case Key.Up: Select(List.SelectedIndex - 1); break;
             case Key.PageDown: Select(List.SelectedIndex + 6); break;
             case Key.PageUp: Select(List.SelectedIndex - 6); break;
+            case Key.Enter when _picked.Count > 0 && !e.IsRepeat: PastePicked(); break;
+            case Key.Space when item != null && Keyboard.Modifiers == ModifierKeys.Control: TogglePick(item); break;
+            case Key.N when item != null && Keyboard.Modifiers == ModifierKeys.Control: StartNaming(item); break;
             case Key.Enter when item != null && !e.IsRepeat:
-                PasteRequested?.Invoke(item, Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
+                PasteRequested?.Invoke([item], Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
                 break;
             case Key.Tab when (Keyboard.Modifiers & ~ModifierKeys.Shift) == 0:
                 MoveFilter(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
@@ -703,14 +720,16 @@ public partial class PopupWindow : Window
     internal void ClickItem(ClipRow row, bool onLinkText)
     {
         if (onLinkText && row.Item.Link is { } link && Keyboard.Modifiers == ModifierKeys.None) OpenLink(link);
-        else PasteRequested?.Invoke(row.Item, Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
+        else PasteRequested?.Invoke([row.Item], Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
     }
 
     private void OnItemClick(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is DependencyObject source && IsInsideButton(source)) return;
         var item = (ListBoxItem)sender;
-        if (item.DataContext is ClipRow row) ClickItem(row, LinkTextAt(item, e.GetPosition) != null);
+        if (item.DataContext is not ClipRow row) return;
+        if (Keyboard.Modifiers == ModifierKeys.Control) TogglePick(row.Item);
+        else ClickItem(row, LinkTextAt(item, e.GetPosition) != null);
     }
 
     private static bool IsInsideButton(DependencyObject? element)
@@ -755,13 +774,31 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     private readonly ContentKind _kind = ContentKind.Of(item);
     public string Glyph => _kind.Glyph;
     public string KindLabel => ContentKind.Describe(item);
-    public string SpokenName => $"{KindLabel}: {Preview}";
+    public string SpokenName => (PickNumber > 0 ? $"Picked {PickNumber}, " : "") + (item.Name == null ? "" : item.Name + ", ") + $"{KindLabel}: {Preview}";
+
+    private int _pickNumber;
+    /// <summary>Its turn when several items are pasted together, or 0.</summary>
+    public int PickNumber
+    {
+        get => _pickNumber;
+        set
+        {
+            if (value == _pickNumber) return;
+            _pickNumber = value;
+            foreach (var name in new[] { nameof(PickNumber), nameof(PickVisibility), nameof(SpokenName) }) PropertyChanged?.Invoke(this, new(name));
+        }
+    }
+    public Visibility PickVisibility => PickNumber > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility NameVisibility => item.Name != null && item.Kind != ClipKind.Image ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>An image has no line of text for the name, so it lies on the picture.</summary>
+    public Visibility NameOnImageVisibility => item.Name != null && item.Kind == ClipKind.Image ? Visibility.Visible : Visibility.Collapsed;
     public Brush KindBrush => SystemParameters.HighContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(_kind.Color(Theme.Dark));
     /// <summary>A light tint of the same colour, behind the icon.</summary>
     public Brush KindBackground => SystemParameters.HighContrast ? Brushes.Transparent
         : new SolidColorBrush(_kind.Color(Theme.Dark)) { Opacity = 0.16 };
     /// <summary>The heading above it when the list is grouped by day.</summary>
-    public string Day { get; } = Look.DayOf(item.LastUsedUtc.ToLocalTime(), DateTime.Now);
+    public string Day { get; } = item.NameRank(query) < 2 ? "By name" : Look.DayOf(item.LastUsedUtc.ToLocalTime(), DateTime.Now);
     public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";
     public string PinLabel => item.Pinned ? "Unpin" : "Pin";
 
@@ -808,6 +845,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     {
         get
         {
+            if (item.Name != null) yield return ("Name", item.Name);
             yield return ("Kind", KindLabel);
             // Folders can have a dot in their name too, but that is no extension.
             var extensions = item.IsFolder ? [] : item.Files.Select(f => Path.GetExtension(f).ToLowerInvariant()).Where(e => e.Length > 1).Distinct().ToList();

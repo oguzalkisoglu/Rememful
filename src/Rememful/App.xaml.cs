@@ -61,7 +61,7 @@ public partial class App : Application
         _store.ImageTextRead += _ => { if (!_saveTimer.IsEnabled) _saveTimer.Start(); };
 
         _popup = new PopupWindow(_store, _settings);
-        _popup.PasteRequested += async (item, plain, target) => await PasteAsync(item, plain, target);
+        _popup.PasteRequested += async (items, plain, target) => await PasteAsync(items, plain, target);
 
         _popup.PauseToggled += TogglePause;
         _popup.SizeChosen += SaveSettings;
@@ -157,8 +157,9 @@ public partial class App : Application
         }
     }
 
-    private async Task PasteAsync(ClipItem item, bool plainText, nint target)
+    private async Task PasteAsync(IReadOnlyList<ClipItem> items, bool plainText, nint target)
     {
+        var item = items.Count == 1 ? items[0] : ClipItem.Combine(items);
         var data = ClipboardFormats.Write(item, item.Kind == ClipKind.Image ? _store.LoadImage(item) : null, plainText);
         if (data == null)
         {
@@ -174,7 +175,7 @@ public partial class App : Application
             Notify("Another program is blocking the clipboard. Please try again.");
             return;
         }
-        _store.Touch(item);
+        _store.Touch(items);
 
         // Switch back while this app is still in front; Windows only allows it then.
         if (target != 0) Native.SetForegroundWindow(target);

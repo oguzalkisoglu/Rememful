@@ -10,8 +10,8 @@ any website, GitHub sees your IP address then, and it counts downloads. Turn off
 and the app makes no connections at all.
 
 **What it stores.** The text, images and file names you copy, the words it can read in those images and where
-they are (so that search finds them), the name of the program you copied from, and
-when. Files themselves are not stored, only where they are.
+they are (so that search finds them), the name of the program you copied from, the
+names you give to items, and when. Files themselves are not stored, only where they are.
 
 **Where.** In `%LOCALAPPDATA%\Rememful` on your PC. The history and images are encrypted for your Windows
 account. That protects them from other users of the PC and from someone who takes the disk. It does not

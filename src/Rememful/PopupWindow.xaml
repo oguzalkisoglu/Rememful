@@ -283,6 +283,12 @@
                             <!-- On the strong highlight of light mode the icon's own colour could vanish. -->
                             <TextBlock x:Name="Ink" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" Opacity="0"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <!-- Its turn when several items are pasted together. -->
+                            <Border CornerRadius="12" Width="24" Height="24" Visibility="{Binding PickVisibility}"
+                                    Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                <TextBlock Text="{Binding PickNumber}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            </Border>
                         </Grid>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -300,12 +306,24 @@
                                 <Border Width="16" Height="16" CornerRadius="4" Margin="0,1,8,0" VerticalAlignment="Center"
                                         BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                         Background="{Binding Swatch}" Visibility="{Binding SwatchVisibility}" />
+                                <Border CornerRadius="5" Padding="6,1,6,2" MaxWidth="150" BorderThickness="1" Margin="0,0,8,0" VerticalAlignment="Top" Visibility="{Binding NameVisibility}"
+                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                                    <TextBlock Text="{Binding Item.Name}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </Border>
                                 <TextBlock local:Highlight.Content="{Binding MarkedPreview}" FontSize="{DynamicResource ItemTextSize}" TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis" MaxHeight="{DynamicResource ItemTextHeight}"
                                            LineHeight="{DynamicResource ItemLineHeight}" LineStackingStrategy="BlockLineHeight"
                                            MouseEnter="OnHover" MouseMove="OnHover" MouseLeave="OnHoverEnd" />
                             </DockPanel>
                         </StackPanel>
+
+                        <Border CornerRadius="5" Padding="6,1,6,2" MaxWidth="150" BorderThickness="1" Grid.Column="1" Margin="7" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                IsHitTestVisible="False" Visibility="{Binding NameOnImageVisibility}"
+                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                            <TextBlock Text="{Binding Item.Name}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Border>
 
                         <!-- Over the content, so it costs no space in the other rows. -->
                         <Grid x:Name="RowButtons" Grid.Column="1" HorizontalAlignment="Right">
@@ -377,10 +395,32 @@
             </DockPanel>
         </Border>
 
+        <Border x:Name="PickBar" Grid.Row="4" Height="42" Padding="16,0,12,0" BorderThickness="0,1,0,0" Visibility="Collapsed"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+            <DockPanel>
+                <Button x:Name="PickPaste" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="14,4" ToolTip="Enter"
+                        Style="{DynamicResource AccentButtonStyle}" Click="OnPickPaste" />
+                <Button DockPanel.Dock="Right" Content="Clear" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="12,4" Margin="0,0,8,0"
+                        ToolTip="Esc" Click="OnPickClear" />
+                <TextBlock x:Name="PickText" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+
+        <Border x:Name="NameBar" Grid.Row="4" Height="42" Padding="16,0,12,0" BorderThickness="0,1,0,0" Visibility="Collapsed"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+            <DockPanel>
+                <TextBlock Text="Name" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Button DockPanel.Dock="Right" Content="Save" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="14,4" Margin="8,0,0,0"
+                        ToolTip="Enter. Leave it empty to remove the name; Esc cancels." Style="{DynamicResource AccentButtonStyle}" Click="OnNameSave" />
+                <TextBox x:Name="NameBox" MaxLength="30" FontSize="12" MinHeight="0" Height="28" Padding="8,0" VerticalAlignment="Center"
+                         VerticalContentAlignment="Center" AutomationProperties.Name="Name of the item" />
+            </DockPanel>
+        </Border>
+
         <Border x:Name="KeysBar" Grid.Row="4" Height="38" Padding="16,0" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                        ToolTip="Shift+Enter: without formatting&#10;Tab: next filter&#10;Ctrl+P: pin&#10;Delete: remove (Ctrl+Z: undo)&#10;Right-click: more&#10;F2: next look&#10;Ctrl++ and Ctrl+-: larger or smaller (Ctrl+0: normal)&#10;Esc: close">
+                        ToolTip="Shift+Enter: without formatting&#10;Tab: next filter&#10;Ctrl+Click or Ctrl+Space: pick several&#10;Ctrl+P: pin&#10;Ctrl+N: name&#10;Delete: remove (Ctrl+Z: undo)&#10;Right-click: more&#10;F2: next look&#10;Ctrl++ and Ctrl+-: larger or smaller (Ctrl+0: normal)&#10;Esc: close">
                 <Border Style="{StaticResource KeyCap}"><TextBlock Text="Enter" /></Border>
                 <TextBlock x:Name="EnterLabel" Style="{StaticResource KeyLabel}" />
                 <Border Style="{StaticResource KeyCap}"><TextBlock Text="Ctrl+P" /></Border>

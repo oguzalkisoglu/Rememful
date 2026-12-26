@@ -38,11 +38,11 @@ public partial class PopupWindow
     {
         var menu = new ContextMenu { FontFamily = FontFamily, FontSize = 12 * Zoom };
         bool pastes = _pasteTarget != 0;
-        Add(pastes ? "Paste" : "Copy", "\uE77F", "Enter", () => PasteRequested?.Invoke(item, false, _pasteTarget));
+        Add(pastes ? "Paste" : "Copy", "\uE77F", "Enter", () => PasteRequested?.Invoke([item], false, _pasteTarget));
         if (item.Html != null || item.Rtf != null)
             Add(pastes ? "Paste as plain text" : "Copy as plain text", "\uE8D2", "Shift+Enter",
-                () => PasteRequested?.Invoke(item, true, _pasteTarget));
-        if (pastes) Add("Copy without pasting", "\uE8C8", "", () => PasteRequested?.Invoke(item, false, 0));
+                () => PasteRequested?.Invoke([item], true, _pasteTarget));
+        if (pastes) Add("Copy without pasting", "\uE8C8", "", () => PasteRequested?.Invoke([item], false, 0));
 
         if (item.Link is { } link) Add("Open link", "\uE71B", "", () => OpenLink(link));
         if (item.Kind == ClipKind.Files) Add("Show in folder", "\uE838", "", () => ShowInFolder(item));
@@ -50,6 +50,9 @@ public partial class PopupWindow
 
         menu.Items.Add(new Separator());
         Add(item.Pinned ? "Unpin" : "Pin", item.Pinned ? "\uE77A" : "\uE718", "Ctrl+P", () => _store.TogglePin(item));
+        Add(item.Name == null ? "Name…" : "Rename…", "\uE8AC", "Ctrl+N",
+            () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => StartNaming(item))); // once the menu has given the focus back
+        if (item.CanCombine) Add(_picked.Contains(item) ? "Unpick" : "Pick several", "\uE762", "Ctrl+Click", () => TogglePick(item));
         Add("Delete", "\uE74D", "Delete", () => Delete(item));
 
         menu.Items.Add(new Separator());
@@ -71,6 +74,86 @@ public partial class PopupWindow
             menu.Items.Add(entry);
         }
     }
+
+    // ---- Several items pasted together, in the order they were picked. Searching and filtering keep them.
+
+    private readonly List<ClipItem> _picked = [];
+
+    internal void TogglePick(ClipItem item)
+    {
+        if (!item.CanCombine) { ShowToast("Images can only be pasted one at a time"); return; }
+        if (!_picked.Remove(item)) _picked.Add(item);
+        ShowPicks(List.Items.OfType<ClipRow>());
+    }
+
+    private void ClearPicks()
+    {
+        _picked.Clear();
+        ShowPicks(List.Items.OfType<ClipRow>());
+    }
+
+    private void ShowPicks(IEnumerable<ClipRow> rows)
+    {
+        foreach (var row in rows) row.PickNumber = _picked.IndexOf(row.Item) + 1;
+        PickText.Text = _picked.Count == 1 ? "1 item picked" : $"{_picked.Count} items picked";
+        ShowBars();
+    }
+
+    internal void PastePicked()
+    {
+        if (_picked.Count > 0) PasteRequested?.Invoke([.. _picked], Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
+    }
+
+    private void OnPickPaste(object sender, RoutedEventArgs e) => PastePicked();
+    private void OnPickClear(object sender, RoutedEventArgs e) => ClearPicks();
+
+    /// <summary>Only one of the bars below the list at a time.</summary>
+    private void ShowBars()
+    {
+        NameBar.Visibility = _naming != null ? Visibility.Visible : Visibility.Collapsed;
+        PickBar.Visibility = _naming == null && _picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        KeysBar.Visibility = _naming == null && _picked.Count == 0 && Look.Of(_settings.Look).ShowsKeys ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---- Naming an item
+
+    private ClipItem? _naming;
+
+    internal void StartNaming(ClipItem item)
+    {
+        StopHover();
+        StopScrolling();
+        _naming = item;
+        List.IsHitTestVisible = false; // the highlight stays on the item that gets the name
+        NameBox.Text = item.Name ?? "";
+        ShowBars();
+        UpdateLayout();
+        List.ScrollIntoView(List.SelectedItem); // the bar may cover it
+        NameBox.Focus();
+        NameBox.SelectAll();
+    }
+
+    internal void SaveName()
+    {
+        if (_naming is not { } item) return;
+        string name = NameBox.Text.Trim();
+        bool had = item.Name != null;
+        if (!_store.SetName(item, name)) { ShowToast($"Another item is already called “{name}”"); return; }
+        EndNaming();
+        if (name.Length > 0) ShowToast($"Type “{name}” to find it first");
+        else if (had) ShowToast("Name removed");
+    }
+
+    private void EndNaming()
+    {
+        if (_naming == null) return;
+        _naming = null;
+        List.IsHitTestVisible = true;
+        ShowBars();
+        SearchBox.Focus();
+    }
+
+    private void OnNameSave(object sender, RoutedEventArgs e) => SaveName();
 
     private void OpenLink(Uri link)
     {

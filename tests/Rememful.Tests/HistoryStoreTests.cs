@@ -141,4 +141,59 @@ public sealed class HistoryStoreTests : IDisposable
         Assert.Equal(["KeePass", "foo"], again.ExcludedApps);
         Assert.True(again.IsExcluded("keepass"));
     }
+
+    [Fact]
+    public void An_item_whose_name_is_typed_comes_first_and_the_name_survives_a_restart()
+    {
+        var store = New();
+        var iban = store.Add(ClipItem.FromText("TR00 0000"));
+        var other = store.Add(ClipItem.FromText("my iban is somewhere"));
+        Assert.True(store.SetName(iban, " IBAN "));
+        Assert.True(iban.Pinned);
+        Assert.Equal([iban, other], store.Search("iban"));
+        Assert.Equal([iban], store.Search("ib").Take(1));
+        Assert.Equal([other, iban], store.Search(""));
+        Assert.False(store.SetName(other, "iban"));
+
+        store.Save();
+        var again = New();
+        again.Load();
+        Assert.Equal("IBAN", again.Search("iban").First().Name);
+        Assert.True(store.SetName(iban, ""));
+        Assert.Null(iban.Name);
+    }
+
+    [Fact]
+    public void A_name_is_found_whatever_the_language_says_about_the_letter_i()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new("tr-TR");
+            var item = ClipItem.FromText("x");
+            item.Name = "IBAN";
+            Assert.Equal(0, item.NameRank("iban"));
+            Assert.Equal(1, item.NameRank("ib"));
+            Assert.Equal(2, item.NameRank("ban"));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+    }
+
+    [Fact]
+    public void Several_items_become_one_text_in_the_given_order()
+    {
+        var file = ClipItem.FromFiles([@"C:\a.txt"]);
+        var both = ClipItem.Combine([ClipItem.FromText("second\r\n"), file, ClipItem.FromText("first")]);
+        Assert.Equal(string.Join(Environment.NewLine, "second", @"C:\a.txt", "first"), both.Text);
+        Assert.Equal([@"C:\a.txt", @"C:\b.txt"], ClipItem.Combine([file, ClipItem.FromFiles([@"C:\b.txt"])]).Files);
+    }
+
+    [Fact]
+    public void Several_used_items_move_to_the_top_in_their_order()
+    {
+        var store = New();
+        var (a, b, c) = (store.Add(ClipItem.FromText("a")), store.Add(ClipItem.FromText("b")), store.Add(ClipItem.FromText("c")));
+        store.Touch([b, a]);
+        Assert.Equal([b, a, c], store.Items);
+    }
 }

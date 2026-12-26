@@ -34,11 +34,11 @@ public sealed class HistoryStore
     public long MaxImageBytes { get; init; } = 500L * 1024 * 1024;
     public IReadOnlyList<ClipItem> Items => _items;
 
-    /// <summary>The last used first; pinned items stay in their place.</summary>
+    /// <summary>The last used first; pinned items stay in their place. Only an item whose name was typed comes before the others.</summary>
     public IEnumerable<ClipItem> Search(string query)
     {
         query = query.Trim();
-        return _items.Where(i => query.Length == 0 || i.Matches(query));
+        return query.Length == 0 ? _items : _items.Where(i => i.Matches(query)).OrderBy(i => i.NameRank(query));
     }
 
     /// <summary>Adds an item, or moves the existing copy of the same content to the top.</summary>
@@ -62,12 +62,27 @@ public sealed class HistoryStore
         return item;
     }
 
-    public void Touch(ClipItem item)
+    /// <summary>These items were just used. The first of them ends up at the top.</summary>
+    public void Touch(params IReadOnlyList<ClipItem> items)
     {
-        if (!_items.Remove(item)) return;
-        item.LastUsedUtc = DateTime.UtcNow;
-        _items.Insert(0, item);
+        foreach (var item in items.Reverse())
+        {
+            if (!_items.Remove(item)) continue;
+            item.LastUsedUtc = DateTime.UtcNow;
+            _items.Insert(0, item);
+        }
         Changed?.Invoke();
+    }
+
+    /// <summary>Also pins the item, so that it is not dropped. No name takes the name away. Returns false if another item has it.</summary>
+    public bool SetName(ClipItem item, string name)
+    {
+        name = name.Trim();
+        if (_items.Exists(i => i != item && i.NameRank(name) == 0)) return false;
+        item.Name = name.Length == 0 ? null : name;
+        if (item.Name != null) item.Pinned = true;
+        Changed?.Invoke();
+        return true;
     }
 
     public void SetImageWords(ClipItem item, IEnumerable<ImageWord> words, string language)

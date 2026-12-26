@@ -64,6 +64,8 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await PreviewAlwaysClosesAsync();
         ColourWheel();
         await MenuAndUndoAsync();
+        PicksSeveral();
+        NamesItems();
         await TextFromImageAsync();
         _list.Hide();
         background.Close();
@@ -201,7 +203,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.That(text.Inlines.All(i => i.TextDecorations is not { Count: > 0 }), "and not after that");
 
         var (opened, copied) = (new List<Uri>(), new List<ClipItem>());
-        void Copy(ClipItem item, bool plain, nint target) => copied.Add(item);
+        void Copy(IReadOnlyList<ClipItem> items, bool plain, nint target) => copied.AddRange(items);
         var browse = _list.Browse;
         _list.Browse = opened.Add;
         _list.PasteRequested += Copy;
@@ -650,9 +652,9 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
-        Check.Same("Copy, Copy text from image, Pin, Delete", Menu(_image), "the menu of an image");
-        Check.Same("Copy, Open link, Pin, Delete", Menu(_link), "the menu of a link");
-        Check.Same("Copy, Pin, Delete", Menu(_long), "the menu of a text");
+        Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
+        Check.Same("Copy, Open link, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
+        Check.Same("Copy, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
 
         var before = _store.Items.ToList();
         _list.Delete(_image);
@@ -661,6 +663,61 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await Task.Delay(300);
         _list.Undo();
         Check.That(before.SequenceEqual(_store.Items) && _store.LoadImage(_image) != null, "undo brings both back, in place");
+    }
+
+    private ClipRow RowOf(ClipItem item) => ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().First(r => r.Item == item);
+    private bool Shows(string name) => ((UIElement)_list.FindName(name)).Visibility == Visibility.Visible;
+
+    private void PicksSeveral()
+    {
+        var pastes = new List<IReadOnlyList<ClipItem>>();
+        void Note(IReadOnlyList<ClipItem> items, bool plain, nint target) => pastes.Add(items);
+        _list.PasteRequested += Note;
+        var search = (TextBox)_list.FindName("SearchBox");
+
+        _list.TogglePick(_long);
+        _list.TogglePick(_link);
+        Check.That(RowOf(_long).PickNumber == 1 && RowOf(_link).PickNumber == 2 && Shows("PickBar"), "picked items are numbered in their order");
+        _list.TogglePick(_image);
+        Check.Same(0, RowOf(_image).PickNumber, "an image cannot be picked");
+        search.Text = "example.com";
+        Check.Same(2, RowOf(_link).PickNumber, "searching keeps what was picked");
+        search.Clear();
+        _list.PastePicked();
+        Check.That(pastes is [[var first, var second]] && first == _long && second == _link, "they are pasted together, in that order");
+        _list.TogglePick(_long);
+        Check.Same(1, RowOf(_link).PickNumber, "picking again takes an item out");
+        _list.Delete(_link);
+        Check.That(!Shows("PickBar"), "a deleted item is no longer picked");
+        _list.Undo();
+        _list.TogglePick(_link);
+        _list.Prepare();
+        Check.That(RowOf(_link).PickNumber == 0 && !Shows("PickBar"), "the next time nothing is picked");
+        _list.PasteRequested -= Note;
+    }
+
+    private void NamesItems()
+    {
+        var search = (TextBox)_list.FindName("SearchBox");
+        var name = (TextBox)_list.FindName("NameBox");
+        var list = (ListBox)_list.FindName("List");
+        _list.StartNaming(_link);
+        Check.That(Shows("NameBar") && !Shows("KeysBar"), "there is a place to type the name");
+        name.Text = " Site ";
+        _list.SaveName();
+        Check.That(_link is { Name: "Site", Pinned: true } && !Shows("NameBar"), "the item has the name and is pinned");
+        search.Text = "site";
+        Check.That(list.SelectedItem is ClipRow row && row.Item == _link, "typing the name selects it, ready for Enter");
+        search.Clear();
+        _list.StartNaming(_long);
+        name.Text = "SITE";
+        _list.SaveName();
+        Check.That(_long.Name == null && Shows("NameBar"), "a name cannot be used twice");
+        _list.StartNaming(_link);
+        name.Text = "";
+        _list.SaveName();
+        Check.That(_link.Name == null, "an empty name takes it away");
+        _store.TogglePin(_link);
     }
 
     private async Task TextFromImageAsync()
