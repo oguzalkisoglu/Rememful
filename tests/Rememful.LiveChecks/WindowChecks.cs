@@ -70,7 +70,9 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
+        await ShrinksAsync();
         ClearsAll(); // last, as little is left after it
+        await FitsWhatIsLeftAsync();
         _list.Hide();
         background.Close();
     }
@@ -420,17 +422,72 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.Width = width;
     }
 
+    /// <summary>The space below the last item.</summary>
+    private double Blank()
+    {
+        _list.UpdateLayout();
+        var list = (ListBox)_list.FindName("List");
+        var last = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(list.Items.Count - 1);
+        var area = (Grid)_list.FindName("ListArea");
+        return Math.Round(area.ActualHeight - last.TranslatePoint(new Point(0, last.ActualHeight), area).Y);
+    }
+
+    private void ShowFilter(string name) =>
+        ((Panel)_list.FindName("Filters")).Children.OfType<RadioButton>().Single(f => (string)f.Content == name).IsChecked = true;
+
+    /// <summary>From a long list that is scrolled down to a few items, in every way the user can do that.</summary>
+    private async Task ShrinksAsync()
+    {
+        var search = (TextBox)_list.FindName("SearchBox");
+        var list = (ListBox)_list.FindName("List");
+        foreach (var look in Enum.GetValues<AppLook>())
+        {
+            _list.ChangeLook(look);
+            _list.Prepare();
+            await Task.Delay(50);
+            var many = Enumerable.Range(1, 40).Select(i => _store.Add(ClipItem.FromText($"filler {i}"))).ToList();
+            double full = _list.Height;
+            Check.Same(660.0, full, $"with many items the window has the height the user chose ({look})");
+            ShowFilter("Links");
+            Check.That(Blank() is >= 8 and <= 24 && _list.Height < full, $"a filter with few items makes it shorter ({_list.Height:0})");
+            ShowFilter("All");
+            Check.Same(full, _list.Height, "and All makes it high again");
+            search.Text = "example.com";
+            Check.Same(full, _list.Height, "typing a search does not make it jump");
+            search.Text = "";
+            list.SelectedIndex = list.Items.Count - 1;
+            list.ScrollIntoView(list.SelectedItem);
+            _list.UpdateLayout();
+            _store.Remove(many[0]);
+            foreach (var item in many.Skip(1)) _store.Remove(item);
+            await Task.Delay(50);
+            Check.That(Blank() == 8 && _list.Height < full, $"deleting while scrolled down shrinks it ({_list.Height:0})");
+        }
+        _list.ChangeLook(AppLook.Clean);
+    }
+
+    private async Task FitsWhatIsLeftAsync()
+    {
+        await Task.Delay(100);
+        double one = _list.Height;
+        Check.That(Blank() is >= 8 and <= 24 && one < 200, $"after Clear all the window is as small as what is left ({one:0} high)");
+        _store.Add(ClipItem.FromText("second"));
+        Check.That(Blank() == 8 && _list.Height > one, "it grows with the next copy");
+        _list.AskToClear();
+        await Task.Delay(100);
+        Check.Same(8.0, Blank(), "the question at the bottom does not cover the items");
+        _list.ClearAll();
+        await Task.Delay(100);
+        Check.Same(one, _list.Height, "and it shrinks again");
+        _store.Remove(_store.Items[0]);
+        await Task.Delay(100);
+        var note = (FrameworkElement)_list.FindName("EmptyNote");
+        Check.That(_list.Height < 260 && note.ActualHeight >= note.DesiredSize.Height - 1 && note.DesiredSize.Height > 50, $"with nothing left it is small too, and the note fits ({_list.Height:0} high)");
+    }
+
     /// <summary>As when it opens, but without Open, which would take the keyboard from the user.</summary>
     private async Task FitsItsItemsAsync()
     {
-        double Blank()
-        {
-            _list.UpdateLayout();
-            var list = (ListBox)_list.FindName("List");
-            var last = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(list.Items.Count - 1);
-            var area = (Grid)_list.FindName("ListArea");
-            return Math.Round(area.ActualHeight - last.TranslatePoint(new Point(0, last.ActualHeight), area).Y);
-        }
         foreach (var look in Enum.GetValues<AppLook>())
         {
             _list.Hide();
@@ -457,8 +514,9 @@ internal sealed class WindowChecks(string dir, bool onScreen)
 
     private async Task RevealsAsync()
     {
+        await Task.Delay(100); // until the window has settled
         double height = _list.Height;
-        _list.Height = _list.MinHeight; // too low for all rows
+        _list.Height = 260; // too low for all rows
         _list.UpdateLayout();
         var list = (ListBox)_list.FindName("List");
         var area = (Grid)_list.FindName("ListArea");

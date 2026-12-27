@@ -45,7 +45,13 @@ public partial class PopupWindow : Window
         _store = store;
         _thumbnails = new SharpThumbnails(store);
         _settings = settings;
-        _store.Changed += () => { if (IsVisible) { Refresh(); FitHeight(); } };
+        _store.Changed += () =>
+        {
+            bool fewer = _store.Items.Count < _count;
+            _count = _store.Items.Count;
+            if (IsVisible) { Refresh(); FitHeight(steady: !fewer); }
+        };
+        _count = _store.Items.Count;
         _store.ImageTextRead += item =>
         {
             // Only matters to a search that this image now belongs to.
@@ -109,28 +115,33 @@ public partial class PopupWindow : Window
 
     private double Zoom => _settings.Scale / 100.0;
 
-    private double FullHeight => Math.Max(MinHeight, _settings.WindowHeight);
+    private double FullHeight => Math.Max(260, _settings.WindowHeight);
     private double _fittedHeight;
+    private int _count;
+    private bool _fitting;
 
     /// <summary>
     /// The height the user chose is the most the window takes. With few items it ends right below the last one.
-    /// While searching or filtering it stays as it is, or it would jump with every letter.
+    /// While searching, <paramref name="steady"/> keeps it from shrinking, or it would jump with every letter.
     /// </summary>
-    internal void FitHeight()
+    internal void FitHeight(bool steady = false)
     {
         if (WindowState != WindowState.Normal) return;
         double height = FullHeight;
         if (!SettingsOpen)
         {
-            if (SearchBox.Text.Length > 0 || FilterIndex > 0) return;
+            double least = steady && SearchBox.Text.Length > 0 ? Math.Min(Height, height) : MinHeight;
+            if (least == height && Height == height) return;
             // Laid out at full height first; nothing of that is drawn.
             LayOut(height);
             // From the last row itself: with headings, the list does not say how high its content is.
+            double? content = List.Items.Count == 0 ? 120 : null; // room for the note that there is nothing
             if (List.ItemContainerGenerator.ContainerFromIndex(List.Items.Count - 1) is ListBoxItem last && ListArea.IsAncestorOf(last))
             {
-                double end = last.TranslatePoint(new Point(0, last.ActualHeight), ListArea).Y + (Find<ScrollViewer>(List)?.VerticalOffset ?? 0);
-                height = Math.Clamp(height - (ListArea.ActualHeight - end - 8) * Zoom, MinHeight, height); // 8 as a margin
+                content = 8 + last.TranslatePoint(new Point(0, last.ActualHeight), ListArea).Y + (Find<ScrollViewer>(List)?.VerticalOffset ?? 0);
+                content = Math.Max(64, content.Value); // a message has to fit in front of a single item
             }
+            if (content != null) height = Math.Clamp(height - (ListArea.ActualHeight - content.Value) * Zoom, least, height);
             LayOut(height);
         }
         _fittedHeight = height;
@@ -141,6 +152,18 @@ public partial class PopupWindow : Window
         UpdateLayout();
         Native.KeepOnScreen(new WindowInteropHelper(this).Handle);
         PlaceHighlightsSoon(animate: false);
+    }
+
+    /// <summary>After a bar or a note came or went. Once for several such changes, and after those to the list.</summary>
+    private void FitHeightSoon()
+    {
+        if (_fitting || !IsVisible) return;
+        _fitting = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            _fitting = false;
+            if (IsVisible) FitHeight(steady: true);
+        });
     }
 
     private void LayOut(double height)
@@ -368,11 +391,13 @@ public partial class PopupWindow : Window
             && (ActualWidth != _settings.WindowWidth || Math.Abs(ActualHeight - _fittedHeight) > 1))
         {
             _settings.WindowWidth = ActualWidth;
-            // Making a short list wider must not make the short height the user's choice.
-            if (Math.Abs(ActualHeight - _fittedHeight) > 1) _settings.WindowHeight = _fittedHeight = ActualHeight;
+            // Making a short list wider or a little higher must not make its height the most the user wants.
+            if (ActualHeight < _fittedHeight - 1) _settings.WindowHeight = ActualHeight;
+            else if (ActualHeight > _fittedHeight + 1) _settings.WindowHeight = Math.Max(ActualHeight, _settings.WindowHeight);
             SizeChosen?.Invoke();
             _thumbnails.Clear(); // wide images may be shown larger now
             Refresh();
+            FitHeight();
         }
         return 0;
     }
@@ -437,6 +462,7 @@ public partial class PopupWindow : Window
     private void ShowPauseState()
     {
         PausedNote.Visibility = _settings.Paused ? Visibility.Visible : Visibility.Collapsed;
+        FitHeightSoon();
         PauseButton.Content = _settings.Paused ? "\uE768" : "\uE769";
         string label = _settings.Paused ? "Resume recording" : "Pause recording";
         PauseButton.ToolTip = label;
@@ -523,6 +549,7 @@ public partial class PopupWindow : Window
         EndNaming();
         List.SelectedIndex = -1; // a new search starts at the first match
         Refresh();
+        if (IsVisible) FitHeight(steady: true);
     }
 
     private void OnFilterChanged(object sender, RoutedEventArgs e)
@@ -530,6 +557,7 @@ public partial class PopupWindow : Window
         EndNaming();
         List.SelectedIndex = -1;
         Refresh();
+        if (IsVisible) FitHeight(steady: true);
     }
 
     private void MoveFilter(int step)

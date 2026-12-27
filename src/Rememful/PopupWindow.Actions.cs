@@ -112,8 +112,10 @@ public partial class PopupWindow
     {
         var bar = _clearing ? ClearBar : _naming != null ? NameBar : _picked.Count > 0 ? PickBar
             : Look.Of(_settings.Look).ShowsKeys ? KeysBar : null;
-        foreach (var each in new[] { ClearBar, NameBar, PickBar, KeysBar })
-            each.Visibility = each == bar ? Visibility.Visible : Visibility.Collapsed;
+        Border[] bars = [ClearBar, NameBar, PickBar, KeysBar];
+        if (bars.SingleOrDefault(b => b.Visibility == Visibility.Visible) == bar) return;
+        foreach (var each in bars) each.Visibility = each == bar ? Visibility.Visible : Visibility.Collapsed;
+        FitHeightSoon();
     }
 
     // ---- Clear all. It asks first, because it cannot be undone.

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Rememful"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
-        Title="Rememful" Width="480" Height="660" MinWidth="420" MinHeight="260"
+        Title="Rememful" Width="480" Height="660" MinWidth="420" MinHeight="120"
         WindowStyle="None" ResizeMode="CanResize" ShowInTaskbar="False" Topmost="True"
         WindowStartupLocation="Manual" FontSize="12"
         Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
