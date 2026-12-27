@@ -94,7 +94,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Back" CornerRadius="{DynamicResource FilterCorner}" Padding="13,0,13,1" Height="28"
+                        <Border x:Name="Back" CornerRadius="{DynamicResource FilterCorner}" Padding="10,0,10,1" Height="28"
                                 BorderThickness="{DynamicResource FilterLine}"
                                 Background="{DynamicResource FilterBack}" BorderBrush="{DynamicResource FilterStroke}">
                             <ContentPresenter VerticalAlignment="Center" />
@@ -175,18 +175,19 @@
         <Border Height="2" VerticalAlignment="Bottom" Margin="0,0,0,-6" Visibility="{DynamicResource SearchLine}"
                 Background="{DynamicResource AccentFillColorDefaultBrush}" />
 
-        <Border Grid.Row="1" HorizontalAlignment="Left" Margin="{DynamicResource FilterMargin}">
-        <!-- Only shrinks them when a wide font does not fit into a narrow window. -->
-        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+        <Border Grid.Row="1" HorizontalAlignment="Left" Height="28" Margin="{DynamicResource FilterMargin}">
+        <!-- Only shrinks them when a wide font does not fit into a narrow window. The height stays, or the list would move. -->
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
         <Grid>
         <Canvas><Border x:Name="FilterGlow" CornerRadius="{DynamicResource FilterCorner}" Background="{DynamicResource FilterGlow}" /></Canvas>
-        <StackPanel x:Name="Filters" Orientation="Horizontal"
+        <StackPanel x:Name="Filters" Orientation="Horizontal" Margin="0,0,-6,0"
                     RadioButton.Checked="OnFilterChanged">
             <RadioButton Style="{StaticResource FilterTab}" Content="All" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Text" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Links" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Images" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Files" />
+            <RadioButton Style="{StaticResource FilterTab}" Content="Folders" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Pinned" />
         </StackPanel>
         </Grid>

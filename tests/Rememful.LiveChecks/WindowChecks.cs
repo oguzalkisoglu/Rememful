@@ -52,7 +52,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         MouseOverText();
         await DetailsAsync();
         await LooksAsync();
-        LinksHaveTheirOwnFilter();
+        LinksAndFoldersHaveTheirOwnFilters();
         FiltersFit();
         ShowsLastUpdate();
         await FitsItsItemsAsync();
@@ -65,7 +65,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         ColourWheel();
         await MenuAndUndoAsync();
         await LongLinksAsync();
-        OpensBesideTheMouse();
+        OpensInTheCentre();
         DragsOut();
         PicksSeveral();
         NamesItems();
@@ -359,7 +359,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.ChangeLook(AppLook.Clean);
     }
 
-    private void LinksHaveTheirOwnFilter()
+    private void LinksAndFoldersHaveTheirOwnFilters()
     {
         var filters = ((Panel)_list.FindName("Filters")).Children.OfType<RadioButton>().ToList();
         List<ClipItem> Shown(string name)
@@ -377,6 +377,13 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.That(Shown("Pinned") is [var pinned] && pinned == _link, "the Pinned filter shows it");
         _store.TogglePin(_link);
         Check.That(images.Count == 1 && images[0] == _image, "the Images filter shows only images");
+        var folder = _store.Add(ClipItem.FromFiles([Path.GetTempPath()]));
+        var file = _store.Add(ClipItem.FromFiles([Environment.ProcessPath!]));
+        Check.That(Shown("Folders") is [var only] && only == folder, "the Folders filter shows only folders");
+        var files = Shown("Files");
+        Check.That(files.Count == 2 && files.Contains(folder) && files.Contains(file), "the Files filter shows folders too");
+        _store.Remove(folder);
+        _store.Remove(file);
         filters[0].IsChecked = true;
     }
 
@@ -677,16 +684,13 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     private ClipRow RowOf(ClipItem item) => ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().First(r => r.Item == item);
     private bool Shows(string name) => ((UIElement)_list.FindName(name)).Visibility == Visibility.Visible;
 
-    private void OpensBesideTheMouse()
+    private void OpensInTheCentre()
     {
         var window = Screen.HandleOf(_list);
-        Native.PlaceBesideCursor(window, 110);
-        var (bounds, area, cursor) = (Screen.BoundsOf(window), Native.WorkAreaOf(window), Native.CursorPosition());
-        bool inside = bounds.X >= area.Left && bounds.Y >= area.Top && bounds.X + bounds.Width <= area.Right && bounds.Y + bounds.Height <= area.Bottom;
-        double gap = Math.Max(bounds.X - cursor.X, cursor.X - bounds.X - bounds.Width);
-        // In the middle of a narrow screen there is no room on either side.
-        bool noRoom = cursor.X - area.Left < bounds.Width + 40 && area.Right - cursor.X < bounds.Width + 40;
-        Check.That(inside && (noRoom || gap is > 0 and < 40), $"the window opens beside the mouse and on the screen ({gap} pixels away)");
+        Native.CentreOnCursorMonitor(window);
+        var (bounds, area) = (Screen.BoundsOf(window), Native.WorkAreaOf(window));
+        double x = bounds.X + bounds.Width / 2.0 - (area.Left + area.Right) / 2.0, y = bounds.Y + bounds.Height / 2.0 - (area.Top + area.Bottom) / 2.0;
+        Check.That(Math.Abs(x) <= 1 && Math.Abs(y) <= 1, $"the window opens in the centre of the screen ({x}, {y} pixels off)");
     }
 
     private async Task LongLinksAsync()

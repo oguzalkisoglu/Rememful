@@ -11,7 +11,7 @@ files you copy, and lets you search them and paste them again.
 
 ## Features
 
-- **Finds everything you copied:** text, links, images and files, with a filter for each.
+- **Finds everything you copied:** text, links, images, files and folders, with a filter for each.
 - **Searches inside images:** finds the words in your screenshots and marks them in the picture.
 - **Pins:** keep what you use often. It is never dropped, and has its own filter.
 - **Names:** call an item "address", and typing that finds it first.
@@ -36,7 +36,7 @@ New versions install themselves while you are not using the PC. You can turn tha
 
 ## Use
 
-Press **Alt+V** to open the list beside the mouse pointer. To use other keys, open Settings (the gear), click the button at the top and
+Press **Alt+V** to open the list. To use other keys, open Settings (the gear), click the button at the top and
 press them. If another program already uses Alt+V at the first start, the app picks free keys and tells you; the
 tray icon's tooltip shows the current ones.
 
@@ -47,7 +47,7 @@ tray icon's tooltip shows the current ones.
 | Page Up / Page Down | Jump six items |
 | Enter or click | Paste into the window you came from |
 | Shift+Enter or Shift+click | Paste as plain text |
-| Tab | Next filter: All, Text, Links, Images, Files, Pinned |
+| Tab | Next filter: All, Text, Links, Images, Files, Folders, Pinned |
 | Ctrl+click or Ctrl+Space | Pick several items; Enter then pastes them together |
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
@@ -137,8 +137,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.2.1
-    git push origin main v1.2.1
+    git tag v1.3.3
+    git push origin main v1.3.3
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

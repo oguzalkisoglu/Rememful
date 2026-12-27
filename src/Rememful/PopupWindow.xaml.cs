@@ -408,12 +408,10 @@ public partial class PopupWindow : Window
         _pasteTarget = pasteTarget;
         WindowState = WindowState.Normal; // Win+Up may have maximised it
         (Width, Height) = (Math.Max(MinWidth, _settings.WindowWidth), FullHeight);
-        // Level with the first item, so that a small move sideways reaches it.
-        double firstItem = (Look.Of(_settings.Look).ByDay ? 137 : 110) * Zoom;
-        Native.PlaceBesideCursor(new WindowInteropHelper(this).EnsureHandle(), firstItem);
+        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).EnsureHandle());
         Prepare();
         FitHeight();
-        Native.PlaceBesideCursor(new WindowInteropHelper(this).Handle, firstItem); // again, for the new height
+        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).Handle); // again, for the new height
         LastCursor = _cursorWhenOpened = Native.CursorPosition();
         AnimateIn();
         Show();
@@ -461,8 +459,9 @@ public partial class PopupWindow : Window
         1 => item.Kind == ClipKind.Text, // links too
         2 => item.Link != null,
         3 => item.Kind == ClipKind.Image,
-        4 => item.Kind == ClipKind.Files,
-        5 => item.Pinned,
+        4 => item.Kind == ClipKind.Files, // folders too
+        5 => item.IsFolder,
+        6 => item.Pinned,
         _ => true,
     };
 
