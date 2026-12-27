@@ -35,7 +35,7 @@ New versions install themselves while you are not using the PC. You can turn tha
 
 ## Use
 
-Press **Alt+V** to open the list. To use other keys, open Settings (the gear), click the button at the top and
+Press **Alt+V** to open the list beside the mouse pointer. To use other keys, open Settings (the gear), click the button at the top and
 press them. If another program already uses Alt+V at the first start, the app picks free keys and tells you; the
 tray icon's tooltip shows the current ones.
 
@@ -134,8 +134,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.1.3
-    git push origin main v1.1.3
+    git tag v1.1.4
+    git push origin main v1.1.4
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

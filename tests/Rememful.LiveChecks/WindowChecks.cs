@@ -65,6 +65,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         ColourWheel();
         await MenuAndUndoAsync();
         await LongLinksAsync();
+        OpensBesideTheMouse();
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
@@ -669,6 +670,18 @@ internal sealed class WindowChecks(string dir, bool onScreen)
 
     private ClipRow RowOf(ClipItem item) => ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().First(r => r.Item == item);
     private bool Shows(string name) => ((UIElement)_list.FindName(name)).Visibility == Visibility.Visible;
+
+    private void OpensBesideTheMouse()
+    {
+        var window = Screen.HandleOf(_list);
+        Native.PlaceBesideCursor(window, 110);
+        var (bounds, area, cursor) = (Screen.BoundsOf(window), Native.WorkAreaOf(window), Native.CursorPosition());
+        bool inside = bounds.X >= area.Left && bounds.Y >= area.Top && bounds.X + bounds.Width <= area.Right && bounds.Y + bounds.Height <= area.Bottom;
+        double gap = Math.Max(bounds.X - cursor.X, cursor.X - bounds.X - bounds.Width);
+        // In the middle of a narrow screen there is no room on either side.
+        bool noRoom = cursor.X - area.Left < bounds.Width + 40 && area.Right - cursor.X < bounds.Width + 40;
+        Check.That(inside && (noRoom || gap is > 0 and < 40), $"the window opens beside the mouse and on the screen ({gap} pixels away)");
+    }
 
     private async Task LongLinksAsync()
     {

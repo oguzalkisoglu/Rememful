@@ -407,10 +407,12 @@ public partial class PopupWindow : Window
         _pasteTarget = pasteTarget;
         WindowState = WindowState.Normal; // Win+Up may have maximised it
         (Width, Height) = (Math.Max(MinWidth, _settings.WindowWidth), FullHeight);
-        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).EnsureHandle());
+        // Level with the first item, so that a small move sideways reaches it.
+        double firstItem = (Look.Of(_settings.Look).ByDay ? 137 : 110) * Zoom;
+        Native.PlaceBesideCursor(new WindowInteropHelper(this).EnsureHandle(), firstItem);
         Prepare();
         FitHeight();
-        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).Handle); // again, for the new height
+        Native.PlaceBesideCursor(new WindowInteropHelper(this).Handle, firstItem); // again, for the new height
         LastCursor = _cursorWhenOpened = Native.CursorPosition();
         AnimateIn();
         Show();

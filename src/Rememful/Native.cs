@@ -80,22 +80,37 @@ internal static class Native
     private static INPUT KeyInput(ushort key, bool up) =>
         new() { type = 1, u = new() { ki = new() { wVk = key, dwFlags = up ? 2u : 0u } } };
 
-    /// <summary>Centres a window on the monitor that contains the mouse pointer, shrinking it if it does not fit.</summary>
-    public static void CentreOnCursorMonitor(nint window)
+    /// <summary>
+    /// Where a window goes beside the mouse pointer: to its right, or to its left when there is no room, and never over the
+    /// edge of the screen. The pointer is then level with the point <paramref name="level"/> below the window's top.
+    /// </summary>
+    public static System.Windows.Point Beside(System.Windows.Point cursor, System.Windows.Size size, System.Windows.Rect area, double gap, double level)
+    {
+        double x = cursor.X + gap;
+        if (x + size.Width > area.Right) x = cursor.X - gap - size.Width;
+        return new(Within(x, area.Left, area.Right - size.Width), Within(cursor.Y - level, area.Top, area.Bottom - size.Height));
+
+        static double Within(double value, double least, double most) => Math.Max(least, Math.Min(most, value));
+    }
+
+    /// <summary>Puts a window beside the mouse pointer, see <see cref="Beside"/>, shrinking it if it does not fit on that monitor.</summary>
+    public static void PlaceBesideCursor(nint window, double level)
     {
         GetCursorPos(out var cursor);
         var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
         if (!GetMonitorInfo(MonitorFromPoint(cursor, 2), ref info)) return;
         var area = info.rcWork;
         const uint noSizeNoZOrderNoActivate = 0x15;
-        // Moving to a monitor with another scale resizes the window, so centre it a second time.
+        // Moving to a monitor with another scale resizes the window, so only then look at its size.
         SetWindowPos(window, 0, area.Left, area.Top, 0, 0, noSizeNoZOrderNoActivate);
         GetWindowRect(window, out var r);
         int width = Math.Min(r.Right - r.Left, area.Right - area.Left);
         int height = Math.Min(r.Bottom - r.Top, area.Bottom - area.Top);
+        double scale = GetDpiForWindow(window) / 96.0;
+        var place = Beside(new(cursor.X, cursor.Y), new(width, height),
+            new(area.Left, area.Top, area.Right - area.Left, area.Bottom - area.Top), 12 * scale, level * scale);
         const uint noZOrderNoActivate = 0x14;
-        SetWindowPos(window, 0, area.Left + (area.Right - area.Left - width) / 2,
-            area.Top + (area.Bottom - area.Top - height) / 2, width, height, noZOrderNoActivate);
+        SetWindowPos(window, 0, (int)place.X, (int)place.Y, width, height, noZOrderNoActivate);
     }
 
     /// <summary>Moves a window up if it reaches below the screen.</summary>
@@ -231,6 +246,7 @@ internal static class Native
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, INPUT[] inputs, int size);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
     [DllImport("user32.dll")] private static extern nint MonitorFromPoint(POINT point, uint flags);
     [StructLayout(LayoutKind.Sequential)] private struct DWM_BLURBEHIND
