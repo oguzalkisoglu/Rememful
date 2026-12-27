@@ -66,6 +66,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await MenuAndUndoAsync();
         await LongLinksAsync();
         OpensBesideTheMouse();
+        DragsOut();
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
@@ -272,6 +273,11 @@ internal sealed class WindowChecks(string dir, bool onScreen)
             return Screen.Surface(_list, 8, 8);
         }
         int own = Theme.Parse("#202023").R;
+        if (Process.GetProcessesByName("LogonUI").Length > 0)
+        {
+            Console.WriteLine("  skip  glass: Windows draws no windows while the screen is locked");
+            return;
+        }
         var (solid, frosted, thin) = (await Try(100, true), await Try(80, true), await Try(40, true));
         Check.That(solid == (1, own), $"at 100 % nothing shines through ({solid})");
         Check.That(frosted.Backdrop == 3 && frosted.Brightness > own + 5 && thin.Brightness > frosted.Brightness + 5,
@@ -729,6 +735,31 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(1, _store.Items.Count, "nothing comes back");
         _list.AskToClear();
         Check.That(!Shows("ClearBar"), "with only pinned items there is nothing to ask");
+    }
+
+    private void DragsOut()
+    {
+        DataObject? dragged = null;
+        var (real, result) = (_list.Drag, DragDropEffects.None);
+        _list.Drag = data => { dragged = data; return result; };
+
+        _list.DragOut(_image);
+        var files = dragged!.GetFileDropList();
+        Check.That(dragged.ContainsImage() && files.Count == 1 && File.ReadAllBytes(files[0]!).SequenceEqual(_store.LoadImage(_image)!), "an image is dragged as a picture and as a file");
+        File.Delete(files[0]!);
+
+        var before = _store.Items.ToList();
+        _list.DragOut(_link);
+        Check.That(dragged.GetText() == _link.Text && !dragged.ContainsFileDropList(), "a text is dragged as text");
+        Check.That(before.SequenceEqual(_store.Items), "a drag that ends nowhere changes nothing");
+
+        _list.TogglePick(_link);
+        _list.TogglePick(_long);
+        _list.DragOut(_long);
+        Check.Same(_link.Text + Environment.NewLine + _long.Text, dragged.GetText(), "dragging a picked item takes all of them");
+        _list.Drag = real;
+        _list.Prepare();
+        if (!_list.IsVisible) _list.Show(); // it hides after a drag unless it has the focus, which it never has here
     }
 
     private void PicksSeveral()

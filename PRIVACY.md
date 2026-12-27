@@ -17,6 +17,10 @@ names you give to items, and when. Files themselves are not stored, only where t
 account. That protects them from other users of the PC and from someone who takes the disk. It does not
 protect them from programs that run under your own account.
 
+**Dragged images.** An image you drag out of the list becomes a normal file, not encrypted, in the folder for
+temporary files of your Windows account, because other programs need one. It is deleted after an hour, or when
+Rememful next starts after that.
+
 **What it leaves out.**
 - Anything a program marks as private, as many password managers do.
 - Anything copied from, or while using, a program on the "never record" list in Settings.

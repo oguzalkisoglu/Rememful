@@ -60,6 +60,7 @@ public partial class App : Application
         // Not restarted each time: the first run may read images for minutes, and that work should be kept.
         _store.ImageTextRead += _ => { if (!_saveTimer.IsEnabled) _saveTimer.Start(); };
 
+        DraggedImages.CleanUp(DraggedImages.Lifetime);
         _popup = new PopupWindow(_store, _settings);
         _popup.PasteRequested += async (items, plain, target) => await PasteAsync(items, plain, target);
 

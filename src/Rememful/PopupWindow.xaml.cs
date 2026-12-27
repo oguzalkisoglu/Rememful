@@ -60,7 +60,8 @@ public partial class PopupWindow : Window
             HwndSource.FromHwnd(handle).AddHook(OnMessage);
         };
         // Settings stay open, so a program name can be looked up elsewhere while filling them in.
-        Deactivated += (_, _) => { if (!SettingsOpen) Hide(); };
+        Deactivated += (_, _) => { if (!SettingsOpen && !_dragging) Hide(); };
+        Drag = DragWithMouse;
         _preview = new HoverPreview(this);
         Details = new DetailsTip(List);
         Edge = new EdgeScroll(this, ListArea, () => Find<ScrollViewer>(List), SelectAtEdge);
@@ -621,6 +622,7 @@ public partial class PopupWindow : Window
     /// </summary>
     private void OnItemMouseMove(object sender, MouseEventArgs e)
     {
+        if (DragIfFarEnough(e)) return;
         var cursor = Native.CursorPosition();
         if (cursor == LastCursor) return;
         double down = _justEntered ? 0 : cursor.Y - LastCursor.Y; // the last position was before it left
@@ -655,7 +657,7 @@ public partial class PopupWindow : Window
     internal void ListLeft()
     {
         var cursor = Edge.Cursor();
-        if (!IsActive && !Edge.IsTested || SettingsOpen || Edge.SideOf(cursor) is not { } side) return;
+        if (_dragging || !IsActive && !Edge.IsTested || SettingsOpen || Edge.SideOf(cursor) is not { } side) return;
         double down = cursor.Y - LastCursor.Y;
         if (Math.Abs(down) < 1) down = _lastDown;
         // Out at the top or the bottom, or at a side shortly after the list moved.
@@ -736,7 +738,9 @@ public partial class PopupWindow : Window
 
     private void OnItemClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject source && IsInsideButton(source)) return;
+        bool pressed = _pressed != null;
+        _pressed = null;
+        if (!pressed || e.OriginalSource is DependencyObject source && IsInsideButton(source)) return;
         var item = (ListBoxItem)sender;
         if (item.DataContext is not ClipRow row) return;
         if (Keyboard.Modifiers == ModifierKeys.Control) TogglePick(row.Item);

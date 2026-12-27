@@ -136,6 +136,7 @@ public partial class PopupWindow
         EndClearing();
         EndUndo(); // an item deleted just before must not come back either
         _store.ClearUnpinned();
+        DraggedImages.CleanUp(TimeSpan.Zero);
         ShowToast("History cleared");
     }
 

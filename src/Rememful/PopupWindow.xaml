@@ -163,7 +163,7 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="SearchArea" Grid.Row="0" Margin="16,12,16,0">
-            <TextBox x:Name="SearchBox" Padding="36,0,10,0" FontSize="12" Height="26" MinHeight="0" VerticalContentAlignment="Center"
+            <TextBox x:Name="SearchBox" AllowDrop="False" Padding="36,0,10,0" FontSize="12" Height="26" MinHeight="0" VerticalContentAlignment="Center"
                      AutomationProperties.Name="Search history" TextChanged="OnSearchChanged" />
             <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Margin="13,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"
@@ -246,6 +246,7 @@
                     <Setter Property="AutomationProperties.Name" Value="{Binding SpokenName}" />
                     <EventSetter Event="PreviewMouseMove" Handler="OnItemMouseMove" />
                     <EventSetter Event="MouseLeave" Handler="OnItemMouseLeave" />
+                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnItemPressed" />
                     <EventSetter Event="PreviewMouseLeftButtonUp" Handler="OnItemClick" />
                     <EventSetter Event="PreviewMouseRightButtonUp" Handler="OnItemRightClick" />
                     <Setter Property="Template">
@@ -425,7 +426,7 @@
                 <TextBlock Text="Name" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <Button DockPanel.Dock="Right" Content="Save" Focusable="False" VerticalAlignment="Center" FontSize="12" Padding="14,4" Margin="8,0,0,0"
                         ToolTip="Enter. Leave it empty to remove the name; Esc cancels." Style="{DynamicResource AccentButtonStyle}" Click="OnNameSave" />
-                <TextBox x:Name="NameBox" MaxLength="30" FontSize="12" MinHeight="0" Height="28" Padding="8,0" VerticalAlignment="Center"
+                <TextBox x:Name="NameBox" AllowDrop="False" MaxLength="30" FontSize="12" MinHeight="0" Height="28" Padding="8,0" VerticalAlignment="Center"
                          VerticalContentAlignment="Center" AutomationProperties.Name="Name of the item" />
             </DockPanel>
         </Border>
