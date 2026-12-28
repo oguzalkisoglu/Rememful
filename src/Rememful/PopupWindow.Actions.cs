@@ -45,6 +45,8 @@ public partial class PopupWindow
         if (pastes) Add("Copy without pasting", "\uE8C8", "", () => PasteRequested?.Invoke([item], false, 0));
 
         if (item.Link is { } link) Add("Open link", "\uE71B", "", () => OpenLink(link));
+        if (item.Link is { AbsoluteUri.Length: <= QrCard.MaxLength }) Add("Show QR code", "\uED14", "",
+            () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ShowQrCode(item))); // once the menu is gone
         if (item.Kind == ClipKind.Files) Add("Show in folder", "\uE838", "", () => ShowInFolder(item));
         if (item.Kind == ClipKind.Image) Add("Copy text from image", "\uE8E9", "", async () => await CopyTextFromImageAsync(item));
 
@@ -197,7 +199,23 @@ public partial class PopupWindow
     private void OpenLink(Uri link)
     {
         Hide();
-        Browse(link);
+        Browse(_settings.CleanLinks ? new Uri(Tracking.Remove(link.OriginalString, link.Host)) : link);
+    }
+
+    internal QrCard Qr { get; }
+
+    internal void ShowQrCode(ClipItem item)
+    {
+        if (!IsVisible || ToUse([item]).Link is not { } link) return;
+        StopHover();
+        Qr.Show(link.AbsoluteUri, FontFamily, Zoom);
+    }
+
+    /// <summary>What is pasted or dragged for these items: several become one, and links lose their tracking.</summary>
+    internal ClipItem ToUse(IReadOnlyList<ClipItem> items)
+    {
+        if (_settings.CleanLinks) items = [.. items.Select(i => i.WithoutTracking())];
+        return items.Count == 1 ? items[0] : ClipItem.Combine(items);
     }
 
     /// <summary>The checks replace this, so they do not open a browser.</summary>

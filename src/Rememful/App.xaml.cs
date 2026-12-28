@@ -44,7 +44,7 @@ public partial class App : Application
 
         _settings = Settings.Load(_dataDir);
         bool isNewVersion = _settings.NoteVersion(SettingsPage.AppVersion, DateOnly.FromDateTime(DateTime.Now));
-        if (VelopackLocator.Current.CurrentlyInstalledVersion != null && Autostart.Enabled)
+        if (!StoreVersion.IsRunning && VelopackLocator.Current.CurrentlyInstalledVersion != null && Autostart.Enabled)
             Autostart.Enabled = true; // point the entry at the installed program, not at an older copy
         ApplyTheme();
         SystemEvents.UserPreferenceChanged += OnWindowsPreferenceChanged;
@@ -99,7 +99,7 @@ public partial class App : Application
         _store.Changed += () => _ = imageText.RunAsync();
         _ = imageText.RunAsync(); // images from before this existed
 
-        if (dirArg < 0) _ = Updater.RunAsync(() => _settings.UpdateAutomatically, () => _popup.IsVisible, Shutdown);
+        if (dirArg < 0 && !StoreVersion.IsRunning) _ = Updater.RunAsync(() => _settings.UpdateAutomatically, () => _popup.IsVisible, Shutdown);
     }
 
     private void RegisterStartupHotkey()
@@ -160,7 +160,7 @@ public partial class App : Application
 
     private async Task PasteAsync(IReadOnlyList<ClipItem> items, bool plainText, nint target)
     {
-        var item = items.Count == 1 ? items[0] : ClipItem.Combine(items);
+        var item = _popup.ToUse(items);
         var data = ClipboardFormats.Write(item, item.Kind == ClipKind.Image ? _store.LoadImage(item) : null, plainText);
         if (data == null)
         {

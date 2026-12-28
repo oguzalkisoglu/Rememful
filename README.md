@@ -19,6 +19,8 @@ files you copy, and lets you search them and paste them again.
 - **Drag and drop:** drag an image, a file or a text from the list straight into another program.
 - **Previews:** rest the mouse on an image or a long text to see it enlarged.
 - **Pastes for you:** straight into the window you came from, also as plain text.
+- **Clean links:** the tracking parts of a link, such as `utm_source`, are left out when you paste it.
+- **QR codes:** show a link as a QR code and open it on your phone.
 - **Your look:** dark or light, any neon colour, two layouts, your font and size, a see-through background.
 - **Private:** what you copy stays on your PC, encrypted. Password managers can be left out.
 - **Up to date:** new versions install themselves.
@@ -52,7 +54,7 @@ tray icon's tooltip shows the current ones.
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
-| Right-click or Menu key | More: copy text from an image, open a link, show a file in its folder, see where and when it was copied |
+| Right-click or Menu key | More: copy text from an image, open a link or show it as a QR code, show a file in its folder, see where and when it was copied |
 | F2 | Switch between the two looks |
 | Ctrl++ / Ctrl+- / Ctrl+0 | Larger, smaller, normal size |
 | Esc | Close |
@@ -64,6 +66,8 @@ icon to pause recording, clear the history, or change settings.
 
 - Click the text of a link to open it, or beside the text to copy it as usual. A long link is cut off; rest the mouse
   on it to see all of it.
+- A link is pasted, dragged and opened without its tracking parts, such as `utm_source` or `fbclid`. The list still shows it
+  as you copied it. Right after copying, Ctrl+V pastes the original as always.
 - Pinned items stay in their place in All, and are also listed under Pinned.
 - Drag an item into another program, a mail or a folder. The original stays where it is. Texts and links go where you can
   type, not into folders. Of several picked items, dragging one takes all of them.
@@ -95,6 +99,7 @@ letter or two.
 - **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
 - **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
 - **Keep history after a restart:** on at first, and encrypted for your Windows account.
+- **Remove tracking from links:** on at first. Turn it off to paste links exactly as you copied them.
 - **Start with Windows** and **Update automatically.** Your version, and when it was last updated, are at the bottom.
 
 ## Privacy
@@ -123,6 +128,12 @@ Building needs the .NET 10 SDK.
 This creates `artifacts/releases/RememfulApp-win-Setup.exe`. It installs for the current user, without
 administrator rights, and adds a Start menu entry. Uninstalling keeps your history and settings.
 
+### Build the package for the Microsoft Store
+
+    powershell -ExecutionPolicy Bypass -File package-store.ps1
+
+This creates an `.msix` file in `artifacts/store`, to upload in Partner Center. It needs the Windows SDK.
+
 ### Test
 
     dotnet test tests/Rememful.Tests
@@ -137,8 +148,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.3.4
-    git push origin main v1.3.4
+    git tag v1.4.2
+    git push origin main v1.4.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

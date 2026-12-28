@@ -117,6 +117,14 @@ public sealed class ClipItem
     public Uri? Link => Text is { Length: < 2000 } text && !text.Trim().Any(char.IsWhiteSpace)
         && Uri.TryCreate(text.Trim(), UriKind.Absolute, out var uri) && uri.Scheme is ("http" or "https") ? uri : null;
 
+    /// <summary>The same item, or for a link with tracking in it, one with the clean address.</summary>
+    public ClipItem WithoutTracking()
+    {
+        if (Link is not { } link) return this;
+        string clean = Tracking.Remove(Text!, link.Host);
+        return clean == Text ? this : FromText(clean); // the formatted versions still have the tracking
+    }
+
     /// <summary>The text when it is nothing but a hex colour such as #2F6FDE.</summary>
     [JsonIgnore]
     public string? HexColour => Text is { Length: < 20 } text && text.Trim() is { Length: 4 or 7 } hex

@@ -185,6 +185,7 @@
             <StackPanel>
                 <CheckBox x:Name="PersistBox" Content="_Keep history after a restart (encrypted on this PC)" />
                 <CheckBox x:Name="AutostartBox" Content="Start with _Windows" />
+                <CheckBox x:Name="CleanLinksBox" Content="Remove _tracking from links (such as utm_source)" />
                 <CheckBox x:Name="UpdateBox" Content="_Update automatically (asks GitHub for new versions)" />
             </StackPanel>
         </Border>

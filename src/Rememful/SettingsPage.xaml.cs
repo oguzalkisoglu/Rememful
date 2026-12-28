@@ -32,6 +32,7 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        if (StoreVersion.IsRunning) UpdateBox.Visibility = Visibility.Collapsed; // the Store has its own setting for that
         DarkSwitch.Checked += (_, _) => ChangeTheme(AppTheme.Dark, _settings.Color);
         DarkSwitch.Unchecked += (_, _) => ChangeTheme(AppTheme.Light, _settings.Color);
         foreach (var look in Enum.GetValues<AppLook>())
@@ -80,6 +81,7 @@ public partial class SettingsPage : UserControl
         AppsBox.Text = string.Join(Environment.NewLine, settings.ExcludedApps);
         PersistBox.IsChecked = settings.KeepAfterRestart;
         AutostartBox.IsChecked = Autostart.Enabled;
+        CleanLinksBox.IsChecked = settings.CleanLinks;
         UpdateBox.IsChecked = settings.UpdateAutomatically;
         VersionText.Text = $"Rememful {AppVersion}" + (settings.UpdatedOn is { } day
             ? $"\nLast updated: {day.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : "");
@@ -209,9 +211,16 @@ public partial class SettingsPage : UserControl
         _settings.MaxItems = max;
         _settings.ExcludedApps = Settings.ParseApps(AppsBox.Text);
         _settings.KeepAfterRestart = PersistBox.IsChecked == true;
+        _settings.CleanLinks = CleanLinksBox.IsChecked == true;
         _settings.UpdateAutomatically = UpdateBox.IsChecked == true;
-        Autostart.Enabled = AutostartBox.IsChecked == true;
+        bool autostart = AutostartBox.IsChecked == true;
+        if (Autostart.Enabled != autostart) Autostart.Enabled = autostart;
         Saved?.Invoke();
+        if (Autostart.Enabled != autostart)
+        {
+            ShowError("Saved, but Windows does not let Rememful start by itself. Turn it on in the Windows settings, under Apps, Startup.");
+            return;
+        }
         Done?.Invoke();
     }
 

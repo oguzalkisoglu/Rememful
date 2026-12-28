@@ -70,6 +70,7 @@ public partial class PopupWindow : Window
         Drag = DragWithMouse;
         _preview = new HoverPreview(this);
         Details = new DetailsTip(List);
+        Qr = new QrCard(Root);
         Edge = new EdgeScroll(this, ListArea, () => Find<ScrollViewer>(List), SelectAtEdge);
         (_rowGlow, _filterGlow) = (new Glider(RowGlow), new Glider(FilterGlow));
         ApplyLook();
@@ -79,7 +80,7 @@ public partial class PopupWindow : Window
             if (IsVisible) Refresh(); // the icon colours differ in dark and light mode
         };
         _hoverTimer.Tick += async (_, _) => await EnlargeHoveredAsync();
-        IsVisibleChanged += (_, _) => StopHover(animate: false);
+        IsVisibleChanged += (_, _) => { StopHover(animate: false); Qr.Close(); };
         PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
         PreviewMouseDown += (_, _) => StopScrolling();
         SettingsPage.Done += () => ShowSettings(false);
@@ -578,6 +579,12 @@ public partial class PopupWindow : Window
     {
         base.OnPreviewKeyDown(e);
         StopHover();
+        if (Qr.IsOpen)
+        {
+            Qr.Close();
+            e.Handled = e.Key is Key.Escape or Key.Enter;
+            if (e.Handled) return;
+        }
         if (SettingsOpen)
         {
             if (Keyboard.FocusedElement is ComboBoxItem) return; // an open list of choices gets its own keys

@@ -41,6 +41,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
             Screen.StopIfFocused();
             Screen.MakeInvisible(_list);
             Screen.MakeInvisible(Preview.Window);
+            _list.Qr.Card.Opacity = 0;
             _list.Details.Card.Opacity = 0; // its window only exists while it is open
         }
         _list.Prepare();
@@ -67,6 +68,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await LongLinksAsync();
         OpensInTheCentre();
         DragsOut();
+        CleansLinks();
         PicksSeveral();
         NamesItems();
         await TextFromImageAsync();
@@ -727,7 +729,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
         Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
-        Check.Same("Copy, Open link, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
+        Check.Same("Copy, Open link, Show QR code, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
         Check.Same("Copy, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
 
         var before = _store.Items.ToList();
@@ -797,6 +799,31 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(1, _store.Items.Count, "nothing comes back");
         _list.AskToClear();
         Check.That(!Shows("ClearBar"), "with only pinned items there is nothing to ask");
+    }
+
+    private void CleansLinks()
+    {
+        var link = _store.Add(ClipItem.FromText("https://example.com/news?id=7&utm_source=mail"));
+        const string clean = "https://example.com/news?id=7";
+        Check.Same(clean, _list.ToUse([link]).Text, "a link is pasted without tracking");
+        Check.Same(clean + Environment.NewLine + _link.Text, _list.ToUse([link, _link]).Text, "also together with others");
+        Check.That(_store.Items.Contains(link) && RowOf(link).Preview.Contains("utm_source"), "the list keeps it as it was copied");
+        var opened = new List<Uri>();
+        var browse = _list.Browse;
+        _list.Browse = opened.Add;
+        // Not a click on the text: that depends on the keys the user is holding down.
+        _list.BuildMenu(link).Items.OfType<MenuItem>().First(m => (m.Header as string) == "Open link").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); // hides the list
+        _list.Browse = browse;
+        Check.That(opened is [var uri] && uri.AbsoluteUri == clean, "it is opened without tracking too");
+        _list.Show();
+
+        _list.ShowQrCode(link);
+        var texts = Inside(_list.Qr.Card).OfType<TextBlock>().Select(t => t.Text).ToList();
+        Check.That(_list.Qr is { IsOpen: true, Code: not null } && texts.Contains(clean), "the QR code shows the clean link");
+        _list.Hide();
+        Check.That(!_list.Qr.IsOpen, "and goes away with the list");
+        _list.Show();
+        _store.Remove(link);
     }
 
     private void DragsOut()

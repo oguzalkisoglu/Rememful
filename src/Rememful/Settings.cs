@@ -48,6 +48,8 @@ public sealed class Settings
 
     public int MaxItems { get; set; } = 300;
     public bool KeepAfterRestart { get; set; } = true;
+    /// <summary>Leave out <see cref="Tracking"/> when a link is used. The history keeps it as it was copied.</summary>
+    public bool CleanLinks { get; set; } = true;
     public bool UpdateAutomatically { get; set; } = true;
     /// <summary>The version that ran last, and the day it ran for the first time.</summary>
     public string Version { get; set; } = "";
@@ -144,7 +146,7 @@ public sealed class Settings
     private static string PathIn(string dataDir) => Path.Combine(dataDir, "settings.json");
 }
 
-/// <summary>The per-user "start with Windows" registry entry.</summary>
+/// <summary>"Start with Windows": a registry entry of the user, or in the Store version what Windows offers for that.</summary>
 public static class Autostart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -153,11 +155,13 @@ public static class Autostart
     {
         get
         {
+            if (StoreVersion.IsRunning) return StoreVersion.StartsWithWindows;
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             return key?.GetValue("Rememful") != null;
         }
         set
         {
+            if (StoreVersion.IsRunning) { StoreVersion.StartsWithWindows = value; return; }
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (value) key.SetValue("Rememful", $"\"{Environment.ProcessPath}\"");
             else key.DeleteValue("Rememful", throwOnMissingValue: false);

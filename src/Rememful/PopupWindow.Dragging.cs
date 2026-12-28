@@ -53,7 +53,7 @@ public partial class PopupWindow
         StopHover(animate: false);
         StopScrolling();
         IReadOnlyList<ClipItem> items = _picked.Contains(item) ? [.. _picked] : [item];
-        if (DragData(items.Count == 1 ? items[0] : ClipItem.Combine(items)) is not { } data)
+        if (DragData(ToUse(items)) is not { } data)
         {
             ShowToast(item.Kind == ClipKind.Image ? "That image could not be read" : "Those files no longer exist");
             return;

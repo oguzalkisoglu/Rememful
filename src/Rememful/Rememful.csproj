@@ -4,7 +4,7 @@
     <!-- The Windows version gives access to the built-in text recognition; 1809 and later can run the app. -->
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
-    <Version>1.3.3</Version>
+    <Version>1.4.1</Version>
     <!-- The .NET runtime that ships inside the installer. Raise it when a security update comes out. -->
     <BundledRuntimeVersion>10.0.16</BundledRuntimeVersion>
     <Product>Rememful</Product>
@@ -28,6 +28,8 @@
     <Resource Include="app.ico" />
     <InternalsVisibleTo Include="Rememful.LiveChecks" />
     <InternalsVisibleTo Include="Rememful.Tests" />
+    <!-- Turns a link into the squares of a QR code. -->
+    <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <!-- RuntimeFrameworkVersion would do this too, but it also changes the Windows SDK reference and fails. -->
