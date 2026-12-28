@@ -64,6 +64,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await PreviewAsync();
         await PreviewAlwaysClosesAsync();
         ColourWheel();
+        await TourAsync();
         await MenuAndUndoAsync();
         await LongLinksAsync();
         OpensInTheCentre();
@@ -731,6 +732,62 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(("Alt+A", 1), (Shown(), saved), "keys that are taken or needed elsewhere change nothing");
         _list.ShowSettings(false);
         _list.UpdateLayout();
+    }
+
+    private async Task TourAsync()
+    {
+        double before = _list.Height;
+        int saved = 0;
+        void Count() => saved++;
+        _list.LookChosen += Count;
+        _list.ShowSettings(true);
+        _list.ShowTour(true);
+        _list.UpdateLayout();
+        var tour = _list.Tour;
+        Check.That(tour.IsVisible && !_list.SettingsPage.IsVisible && !Shows("ListPage") && saved == 1, "the tour takes the whole window and is saved as seen");
+        Button Named(string name) => (Button)tour.FindName(name);
+        void Press(string name) { Named(name).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); _list.UpdateLayout(); }
+        Check.Same("Alt+A", (string)Named("KeysButton").Content, "it shows the keys that are set");
+        Check.That(!Named("BackButton").IsVisible && Named("SkipButton").IsVisible, "the first step can be skipped");
+
+        tour.KeysPressed();
+        Check.Same(1, tour.Step, "pressing those keys goes on");
+        Press("BackButton");
+        Check.Same(0, tour.Step, "and Back goes back");
+        foreach (var look in Enum.GetValues<AppLook>())
+        {
+            _list.ChangeLook(look);
+            tour.GoTo(0);
+            double height = _list.ActualHeight;
+            for (int step = 0; step < 4; step++)
+            {
+                _list.UpdateLayout();
+                // Text or buttons that do not fit are cut off without any error.
+                var cut = Inside(tour).OfType<FrameworkElement>().Where(e => e is Button or TextBlock or RadioButton && e.IsVisible && e.ActualWidth > 0)
+                    .Where(e => { var r = e.TransformToAncestor(tour).TransformBounds(new Rect(e.RenderSize)); return r.Left < 0 || r.Top < 0 || r.Right > tour.ActualWidth || r.Bottom > tour.ActualHeight; }).ToList();
+                Check.That(cut.Count == 0 && _list.ActualHeight == height, $"everything of step {step + 1} fits ({look})");
+                if (step < 3) Press("NextButton");
+            }
+            var rows = Inside(tour).OfType<ListBoxItem>().ToList();
+            Check.That(rows.Count == 3 && rows.All(r => r.ActualHeight == 42), $"the last step shows how {look} looks");
+        }
+        ((RadioButton)((Panel)tour.FindName("Looks")).Children[1]).IsChecked = true;
+        Check.That(_list.FindResource("TileChosen") is 1.0, "another look can be chosen there");
+        string colour = "";
+        void NoteColour(AppTheme theme, string color) => colour = color;
+        _list.SettingsPage.ThemeChanged += NoteColour;
+        ((RadioButton)((Panel)tour.FindName("Colours")).Children[4]).IsChecked = true;
+        _list.SettingsPage.ThemeChanged -= NoteColour;
+        Check.Same(Palette.Ready[4].Color, colour, "and another colour");
+        Press("NextButton");
+        Check.That(!tour.IsVisible && Shows("ListPage") && Shows("Header"), "Start goes to the list");
+        _list.ChangeLook(AppLook.Clean);
+        await Task.Delay(100);
+        Check.Same(before, _list.Height, "which is as high as before");
+        _list.ShowTour(true);
+        _list.Prepare();
+        Check.That(!_list.TourOpen && Shows("ListPage"), "the next time the list opens as usual");
+        _list.LookChosen -= Count;
     }
 
     private async Task MenuAndUndoAsync()

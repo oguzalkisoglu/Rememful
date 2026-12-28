@@ -110,8 +110,7 @@
         <Border Style="{StaticResource Card}">
             <DockPanel>
                 <Button x:Name="HotkeyButton" DockPanel.Dock="Right" MinWidth="170" VerticalAlignment="Center"
-                        AutomationProperties.Name="Change the keys that open the list" Click="OnHotkeyClick"
-                        PreviewKeyDown="OnHotkeyKeyDown" PreviewKeyUp="OnHotkeyKeyUp" LostKeyboardFocus="OnHotkeyFocusLost" />
+                        AutomationProperties.Name="Change the keys that open the list" />
                 <StackPanel Margin="0,0,12,0">
                     <TextBlock Text="Keys that open the list" />
                     <TextBlock x:Name="HotkeyHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
@@ -212,6 +211,16 @@
                 <CheckBox x:Name="CleanLinksBox" Content="Remove _tracking from links (such as utm_source)" />
                 <CheckBox x:Name="UpdateBox" Content="_Update automatically (asks GitHub for new versions)" />
             </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Show the tour" VerticalAlignment="Center" Click="OnTour" />
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="Tour" />
+                    <TextBlock Style="{StaticResource Hint}" Text="The best features in four short steps" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"

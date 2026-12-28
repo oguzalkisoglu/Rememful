@@ -63,6 +63,9 @@ public sealed class Settings
         return true;
     }
 
+    /// <summary>False after a new installation. Whoever used the app before there was a tour does not need it.</summary>
+    public bool? TourSeen { get; set; }
+
     public double WindowWidth { get; set; } = 480;
     public double WindowHeight { get; set; } = 660;
     public bool Paused { get; set; }
@@ -131,9 +134,10 @@ public sealed class Settings
             var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(PathIn(dataDir)), Json) ?? new();
             s.MaxItems = Math.Clamp(s.MaxItems, 10, 5000);
             s.ExcludedApps ??= [];
+            s.TourSeen ??= true;
             return s;
         }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new(); }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new() { TourSeen = false }; }
         catch (JsonException)
         {
             File.Move(PathIn(dataDir), PathIn(dataDir) + ".bad", overwrite: true);

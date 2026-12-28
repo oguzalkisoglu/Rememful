@@ -16,7 +16,7 @@ public sealed class Palette(Color picked)
     /// <summary>Colours that look good everywhere in the app, for those who do not want to search on the wheel.</summary>
     public static readonly (string Name, string Color)[] Ready =
     [
-        ("Blue", "#146CFF"), ("Turquoise", "#00CFC8"), ("Spring green", "#00E676"),
+        ("Blue", "#146CFF"), ("Turquoise", "#00CFC8"), ("Spring green", Default),
         ("Orange", "#FF7A1A"), ("Pink", "#FF2E93"), ("Violet", "#7653FF"),
     ];
     public const string Default = "#00FF7F";
@@ -131,7 +131,8 @@ public static class Theme
         Set(Mix(accent, background, 0.12), PointerOverKeys);
         Set(Mix(accent, background, 0.24), PressedKeys);
         Set(palette.AccentText(dark), "AccentTextFillColorPrimaryBrush");
-        Set(palette.TextOnAccent(dark), "TextOnAccentFillColorPrimaryBrush");
+        Set(palette.TextOnAccent(dark), "TextOnAccentFillColorPrimaryBrush",
+            "AccentButtonForeground", "AccentButtonForegroundPointerOver", "AccentButtonForegroundPressed");
         Set(palette.Selection, "AccentFillColorSelectedTextBackgroundBrush", "TextControlSelectionHighlightColor");
         Set(background, "SolidBackgroundFillColorBaseBrush");
         SetBrush(FocusedTextBoxBorder(accent, dark), "TextControlBorderBrushFocused", "TextControlElevationBorderFocusedBrush");

@@ -17,6 +17,8 @@ internal sealed class AppChecks(string exe, string dir)
     public async Task RunAsync()
     {
         Console.WriteLine("The app: " + exe);
+        Directory.CreateDirectory(_data);
+        new Settings { TourSeen = true }.Save(_data); // it would be in front of the list
         _app = Start();
         try
         {

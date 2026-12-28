@@ -137,7 +137,7 @@
         </Grid.RowDefinitions>
 
         <!-- In front, because the search box is moved up beside these buttons. -->
-        <DockPanel Margin="18,8,12,0" Panel.ZIndex="1">
+        <DockPanel x:Name="Header" Margin="18,8,12,0" Panel.ZIndex="1">
             <Border x:Name="Logo" Visibility="Collapsed" Width="24" Height="24" CornerRadius="6" Background="{DynamicResource AccentFillColorDefaultBrush}">
                 <TextBlock Text="&#xE77F;" FontFamily="{StaticResource Icons}" FontSize="13"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -449,6 +449,7 @@
         </Grid>
 
         <local:SettingsPage x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" />
+        <local:TourPage x:Name="Tour" Grid.RowSpan="2" Visibility="Collapsed" />
 
         <!-- As round as the corners of the window. -->
         <Border Grid.RowSpan="2" Panel.ZIndex="2" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource GlassRim}" IsHitTestVisible="False" />

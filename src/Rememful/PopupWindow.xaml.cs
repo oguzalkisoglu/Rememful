@@ -66,7 +66,7 @@ public partial class PopupWindow : Window
             HwndSource.FromHwnd(handle).AddHook(OnMessage);
         };
         // Settings stay open, so a program name can be looked up elsewhere while filling them in.
-        Deactivated += (_, _) => { if (!SettingsOpen && !_dragging) Hide(); };
+        Deactivated += (_, _) => { if (!SettingsOpen && !TourOpen && !_dragging) Hide(); };
         Drag = DragWithMouse;
         _preview = new HoverPreview(this);
         Details = new DetailsTip(List);
@@ -85,6 +85,10 @@ public partial class PopupWindow : Window
         PreviewMouseDown += (_, _) => StopScrolling();
         SettingsPage.Done += () => ShowSettings(false);
         SettingsPage.LookChanged += ChangeLook;
+        SettingsPage.TourWanted += () => ShowTour(true);
+        Tour.Attach(settings, SettingsPage, List);
+        Tour.LookChanged += ChangeLook;
+        Tour.Done += () => ShowTour(false);
         SettingsPage.GlassChanged += ChangeGlass;
         SettingsPage.TextChanged += ChangeText;
         ApplyText();
@@ -129,7 +133,8 @@ public partial class PopupWindow : Window
     {
         if (WindowState != WindowState.Normal) return;
         double height = FullHeight;
-        if (!SettingsOpen)
+        if (TourOpen) LayOut(height = TourPage.WindowHeight * Zoom);
+        else if (!SettingsOpen)
         {
             double least = steady && SearchBox.Text.Length > 0 ? Math.Min(Height, height) : MinHeight;
             if (least == height && Height == height) return;
@@ -208,6 +213,7 @@ public partial class PopupWindow : Window
         SearchBox.Padding = new(52 - look.SearchInset, 0, 10, 0);
         SearchHint.Margin = new(55 - look.SearchInset, 0, 0, 0);
         SearchGlass.Margin = new(25 - look.SearchInset, 0, 0, 0);
+        if (TourOpen) Tour.ShowSample();
         PlaceHighlightsSoon(animate: false);
     }
 
@@ -407,8 +413,44 @@ public partial class PopupWindow : Window
     private bool SettingsOpen => SettingsPage.Visibility == Visibility.Visible;
 
     /// <summary>Switches between the list and the settings. Leaving without Save discards the changes.</summary>
+    internal bool TourOpen => Tour.Visibility == Visibility.Visible;
+
+    /// <summary>After the first start, in the middle of the screen.</summary>
+    internal void OpenTour()
+    {
+        Open(pasteTarget: 0);
+        ShowTour(true);
+        Native.CentreOnCursorMonitor(new WindowInteropHelper(this).Handle); // it is higher than the empty list
+    }
+
+    /// <summary>It counts as seen as soon as it is on the screen, so that it never comes back by itself.</summary>
+    internal void ShowTour(bool show)
+    {
+        if (TourOpen == show) return;
+        if (show)
+        {
+            ShowSettings(false);
+            StopHover();
+            StopScrolling();
+            Qr.Close();
+        }
+        Tour.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ListPage.Visibility = Header.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        if (show) Tour.Start();
+        if (IsVisible) FitHeight();
+        if (!show)
+        {
+            SearchBox.Focus();
+            PlaceHighlightsSoon(animate: false);
+        }
+        if (!show || _settings.TourSeen == true) return;
+        _settings.TourSeen = true;
+        LookChosen?.Invoke(); // saves the settings
+    }
+
     public void ShowSettings(bool show)
     {
+        if (show) ShowTour(false);
         if (SettingsButton.IsChecked != show)
         {
             SettingsButton.IsChecked = show; // comes back here through OnGearSwitched
@@ -448,6 +490,7 @@ public partial class PopupWindow : Window
 
     internal void Prepare()
     {
+        ShowTour(false);
         ShowSettings(false);
         EndUndo();
         EndNaming();
@@ -587,6 +630,13 @@ public partial class PopupWindow : Window
             e.Handled = e.Key is Key.Escape or Key.Enter;
             if (e.Handled) return;
         }
+        if (TourOpen)
+        {
+            if (Tour.Recorder?.IsRecording == true || e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
+            ShowTour(false);
+            e.Handled = true;
+            return;
+        }
         if (SettingsOpen)
         {
             if (Keyboard.FocusedElement is ComboBoxItem) return; // an open list of choices gets its own keys
@@ -693,7 +743,7 @@ public partial class PopupWindow : Window
     internal void ListLeft()
     {
         var cursor = Edge.Cursor();
-        if (_dragging || !IsActive && !Edge.IsTested || SettingsOpen || Edge.SideOf(cursor) is not { } side) return;
+        if (_dragging || !IsActive && !Edge.IsTested || SettingsOpen || TourOpen || Edge.SideOf(cursor) is not { } side) return;
         double down = cursor.Y - LastCursor.Y;
         if (Math.Abs(down) < 1) down = _lastDown;
         // Out at the top or the bottom, or at a side shortly after the list moved.

@@ -9,7 +9,6 @@ namespace Rememful;
 public partial class SettingsPage : UserControl
 {
     private Settings _settings = new();
-    private (ModifierKeys Modifiers, Key Key)? _pressed;
     private bool _loading;
 
     /// <summary>Tries to switch to a hotkey; returns false if another program uses it.</summary>
@@ -23,6 +22,7 @@ public partial class SettingsPage : UserControl
     public event Action<int, bool>? GlassChanged;
     /// <summary>Font name (empty for the usual one), text size and scale in percent.</summary>
     public event Action<string, int, int>? TextChanged;
+    public event Action? TourWanted;
     public event Action? Saved;
     /// <summary>Saved or cancelled: go back to the list.</summary>
     public event Action? Done;
@@ -32,6 +32,7 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
+        _recorder = new HotkeyRecorder(HotkeyButton, HotkeyHint, this);
         if (StoreVersion.IsRunning) UpdateBox.Visibility = Visibility.Collapsed; // the Store has its own setting for that
         DarkSwitch.Checked += (_, _) => ChangeTheme(AppTheme.Dark, _settings.Color);
         DarkSwitch.Unchecked += (_, _) => ChangeTheme(AppTheme.Light, _settings.Color);
@@ -62,9 +63,7 @@ public partial class SettingsPage : UserControl
         };
         foreach (var (name, color) in Palette.Ready)
         {
-            var choice = new RadioButton { Style = (Style)Resources["ReadyColour"], GroupName = "ReadyColour", ToolTip = name, Tag = name,
-                Background = new SolidColorBrush(Theme.Parse(color)) };
-            System.Windows.Automation.AutomationProperties.SetName(choice, name);
+            var choice = NewReadyColour(name, color);
             choice.Checked += (_, _) =>
             {
                 if (_loading || _showingColour) return;
@@ -73,6 +72,14 @@ public partial class SettingsPage : UserControl
             };
             ReadyColours.Children.Add(choice);
         }
+    }
+
+    internal RadioButton NewReadyColour(string name, string color)
+    {
+        var choice = new RadioButton { Style = (Style)Resources["ReadyColour"], GroupName = "ReadyColour", ToolTip = name, Tag = name,
+            Background = new SolidColorBrush(Theme.Parse(color)) };
+        System.Windows.Automation.AutomationProperties.SetName(choice, name);
+        return choice;
     }
 
     private bool _showingColour;
@@ -103,8 +110,7 @@ public partial class SettingsPage : UserControl
         Choose(TextSizeBox, settings.TextSize);
         Choose(ScaleBox, settings.Scale);
         ShowSample();
-        HotkeyButton.Content = settings.HotkeyText;
-        HotkeyHint.Text = ClickHint;
+        _recorder.Load(settings);
         MaxItemsBox.Text = settings.MaxItems.ToString();
         AppsBox.Text = string.Join(Environment.NewLine, settings.ExcludedApps);
         PersistBox.IsChecked = settings.KeepAfterRestart;
@@ -154,80 +160,20 @@ public partial class SettingsPage : UserControl
         BlurLine.Opacity = BlurLine.IsEnabled ? 1 : 0.4;
     }
 
-    private void ChangeTheme(AppTheme theme, string color)
+    internal void ChangeTheme(AppTheme theme, string color)
     {
         if (!_loading) ThemeChanged?.Invoke(theme, color);
     }
 
-    // ---- Choosing other keys: click, press them, done. They work as soon as they are let go.
+    // ---- Choosing other keys, see HotkeyRecorder
 
-    private const string ClickHint = "Click the button to change them";
+    private readonly HotkeyRecorder _recorder;
+    internal bool IsRecordingHotkey => _recorder.IsRecording;
+    internal void UseHotkey(ModifierKeys modifiers, Key key) => _recorder.Use(modifiers, key);
+    internal void EditHotkey(bool editing) => HotkeyEditing?.Invoke(editing);
+    internal void UseNewHotkey() => HotkeyChanged?.Invoke();
 
-    internal bool IsRecordingHotkey { get; private set; }
-
-    private void OnHotkeyClick(object sender, RoutedEventArgs e)
-    {
-        IsRecordingHotkey = true;
-        _pressed = null;
-        HotkeyEditing?.Invoke(true); // or pressing the current keys would close the window
-        HotkeyButton.Content = "Press the keys…";
-        HotkeyHint.Text = "For example Alt+A or Ctrl+Shift+Space. Esc cancels.";
-        HotkeyButton.Focus();
-    }
-
-    private void OnHotkeyKeyDown(object sender, KeyEventArgs e)
-    {
-        if (!IsRecordingHotkey) return;
-        e.Handled = true;
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var modifiers = Keyboard.Modifiers;
-        if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) modifiers |= ModifierKeys.Windows;
-        if (key == Key.Escape && modifiers == ModifierKeys.None) { StopRecording(ClickHint); return; }
-        bool onlyModifier = key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
-            or Key.LWin or Key.RWin or Key.ImeProcessed or Key.DeadCharProcessed;
-        _pressed = onlyModifier ? null : (modifiers, key);
-        HotkeyButton.Content = onlyModifier
-            ? (modifiers == ModifierKeys.None ? "Press the keys…" : Settings.DescribeHotkey(modifiers, Key.None) + "+…")
-            : Settings.DescribeHotkey(modifiers, key);
-    }
-
-    // Not earlier: the keys would fire at once while they are still held down.
-    private void OnHotkeyKeyUp(object sender, KeyEventArgs e)
-    {
-        if (!IsRecordingHotkey) return;
-        e.Handled = true;
-        if (_pressed is var (modifiers, key)) UseHotkey(modifiers, key);
-        else if (Keyboard.Modifiers == ModifierKeys.None) HotkeyButton.Content = "Press the keys…";
-    }
-
-    private void OnHotkeyFocusLost(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (IsRecordingHotkey) StopRecording(ClickHint);
-    }
-
-    internal void UseHotkey(ModifierKeys modifiers, Key key)
-    {
-        string text = Settings.DescribeHotkey(modifiers, key);
-        string? problem = Settings.HotkeyProblem(modifiers, key)
-            ?? (TryHotkey(modifiers, key) ? null : $"{text} is already used by Windows or another program.");
-        if (problem != null)
-        {
-            StopRecording($"{problem} Still {_settings.HotkeyText}.");
-            return;
-        }
-        (_settings.HotkeyModifiers, _settings.HotkeyKey) = (modifiers, key);
-        HotkeyChanged?.Invoke();
-        StopRecording($"Done. {text} opens the list from now on.");
-    }
-
-    private void StopRecording(string hint)
-    {
-        IsRecordingHotkey = false;
-        _pressed = null;
-        HotkeyButton.Content = _settings.HotkeyText;
-        HotkeyHint.Text = hint;
-        HotkeyEditing?.Invoke(false);
-    }
+    private void OnTour(object sender, RoutedEventArgs e) => TourWanted?.Invoke();
 
     private void OnSave(object sender, RoutedEventArgs e)
     {

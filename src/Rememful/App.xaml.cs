@@ -90,10 +90,12 @@ public partial class App : Application
         };
         _messages.HotkeyPressed += () =>
         {
-            if (_popup.IsVisible && _popup.IsActive) _popup.Hide();
+            if (_popup.TourOpen && _popup.IsActive) _popup.Tour.KeysPressed();
+            else if (_popup.IsVisible && _popup.IsActive) _popup.Hide();
             else _popup.Open(Native.GetForegroundWindow());
         };
         RegisterStartupHotkey();
+        if (_settings.TourSeen == false) _popup.OpenTour(); // not earlier: it shows the keys
 
         var imageText = new ImageTextReader(_store, TextRecognizer.Language, TextRecognizer.ReadWordsAsync);
         _store.Changed += () => _ = imageText.RunAsync();
