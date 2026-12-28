@@ -42,13 +42,28 @@ public partial class PopupWindow
         if (item.Html != null || item.Rtf != null)
             Add(pastes ? "Paste as plain text" : "Copy as plain text", "\uE8D2", "Shift+Enter",
                 () => PasteRequested?.Invoke([item], true, _pasteTarget));
+        var forms = TextForm.For(item).ToList();
+        if (forms.Count > 0)
+        {
+            var more = Add(pastes ? "Paste as" : "Copy as", "\uE8E9", "", null);
+            foreach (var form in forms)
+            {
+                var entry = new MenuItem { Header = form.Name };
+                entry.Click += (_, _) => PasteText(item, form.Apply(item.Text!), _pasteTarget);
+                more.Items.Add(entry);
+            }
+        }
         if (pastes) Add("Copy without pasting", "\uE8C8", "", () => PasteRequested?.Invoke([item], false, 0));
 
         if (item.Link is { } link) Add("Open link", "\uE71B", "", () => OpenLink(link));
         if (item.Link is { AbsoluteUri.Length: <= QrCard.MaxLength }) Add("Show QR code", "\uED14", "",
             () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ShowQrCode(item))); // once the menu is gone
         if (item.Kind == ClipKind.Files) Add("Show in folder", "\uE838", "", () => ShowInFolder(item));
-        if (item.Kind == ClipKind.Image) Add("Copy text from image", "\uE8E9", "", async () => await CopyTextFromImageAsync(item));
+        if (item.Kind == ClipKind.Image)
+        {
+            if (pastes) Add("Paste text from image", "\uE8D2", "", async () => await PasteTextFromImageAsync(item));
+            Add("Copy text from image", "\uE8E9", "", async () => await CopyTextFromImageAsync(item));
+        }
 
         menu.Items.Add(new Separator());
         Add(item.Pinned ? "Unpin" : "Pin", item.Pinned ? "\uE77A" : "\uE718", "Ctrl+P", () => _store.TogglePin(item));
@@ -65,15 +80,16 @@ public partial class PopupWindow
         });
         return menu;
 
-        void Add(string text, string glyph, string keys, Action action)
+        MenuItem Add(string text, string glyph, string keys, Action? action)
         {
             var entry = new MenuItem
             {
                 Header = text, InputGestureText = keys,
                 Icon = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 14 * Zoom },
             };
-            entry.Click += (_, _) => action();
+            if (action != null) entry.Click += (_, _) => action();
             menu.Items.Add(entry);
+            return entry;
         }
     }
 
@@ -230,7 +246,23 @@ public partial class PopupWindow
         Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose();
     }
 
-    internal async Task CopyTextFromImageAsync(ClipItem item)
+    /// <summary>Pastes a text made from this item. The list keeps only the item itself, which counts as used.</summary>
+    private void PasteText(ClipItem item, string text, nint target)
+    {
+        _store.Touch(item);
+        PasteRequested?.Invoke([ClipItem.FromText(text)], true, target);
+    }
+
+    internal async Task PasteTextFromImageAsync(ClipItem item)
+    {
+        nint target = _pasteTarget;
+        var text = await ReadTextAsync(item);
+        // Reading takes a moment. If the user has left by then, nothing may be pasted into what they are doing now.
+        if (text != null && IsVisible && _pasteTarget == target) PasteText(item, text, target);
+    }
+
+    /// <summary>The text in an image; null when there is none, which the user is then told.</summary>
+    private async Task<string?> ReadTextAsync(ClipItem item)
     {
         ShowToast("Reading the text…");
         string? text;
@@ -241,9 +273,14 @@ public partial class PopupWindow
             ShowToast(text == null
                 ? "Windows has no text recognition for your language. Add one under Time & language in Windows Settings."
                 : "No text found in this image");
-            return;
+            return null;
         }
+        return text;
+    }
 
+    internal async Task CopyTextFromImageAsync(ClipItem item)
+    {
+        if (await ReadTextAsync(item) is not { } text) return;
         var result = ClipItem.FromText(text);
         result.SourceApp = "Text from image";
         result = _store.Add(result);

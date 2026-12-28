@@ -738,7 +738,19 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
         Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
         Check.Same("Copy, Open link, Show QR code, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
-        Check.Same("Copy, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
+        Check.Same("Copy, Copy as, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
+
+        var order = _store.Items.ToList();
+        var asked = new List<string>();
+        void NoteText(IReadOnlyList<ClipItem> items, bool plain, nint target) => asked.Add(items.Single().Text!);
+        _list.PasteRequested += NoteText;
+        var forms = _list.BuildMenu(_long).Items.OfType<MenuItem>().Single(m => (m.Header as string) == "Copy as").Items.OfType<MenuItem>().ToList();
+        forms.Single(m => (string)m.Header == "On one line").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        if (TextRecognizer.Language != null) await _list.PasteTextFromImageAsync(_image);
+        _list.PasteRequested -= NoteText;
+        Check.That(asked[0].StartsWith("first line second line long text"), "a text can be used on one line");
+        Check.That(TextRecognizer.Language == null || asked.Count == 2 && asked[1].StartsWith("Invoice number 48213"), "and the text of an image can be pasted");
+        Check.That(_store.Items.Count == order.Count && _long.Text!.StartsWith("first line\nsecond"), "the list keeps only the original");
 
         var before = _store.Items.ToList();
         _list.Delete(_image);
