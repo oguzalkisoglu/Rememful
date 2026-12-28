@@ -71,6 +71,11 @@ public partial class PopupWindow
         Add(item.Pinned ? "Unpin" : "Pin", item.Pinned ? "\uE77A" : "\uE718", "Ctrl+P", () => _store.TogglePin(item));
         Add(item.Name == null ? "Name…" : "Rename…", "\uE8AC", "Ctrl+N",
             () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => StartNaming(item))); // once the menu has given the focus back
+        if (item.Kind == ClipKind.Text)
+        {
+            bool covered = item.IsCovered(_settings.HideSecrets);
+            Add(covered ? "Show content" : "Hide content", covered ? "\uE7B3" : "\uED1A", "Ctrl+H", () => ToggleHidden(item));
+        }
         if (item.CanCombine) Add(_picked.Contains(item) ? "Unpick" : "Pick several", "\uE762", "Ctrl+Click", () => TogglePick(item));
         Add("Delete", "\uE74D", "Delete", () => Delete(item));
 
@@ -78,7 +83,7 @@ public partial class PopupWindow
         menu.Items.Add(new MenuItem
         {
             IsEnabled = false,
-            Header = new TextBlock { Text = new ClipRow(item).Detail, FontSize = 11 * Zoom, MaxWidth = 320 * Zoom, TextWrapping = TextWrapping.Wrap },
+            Header = new TextBlock { Text = new ClipRow(item, hideSecrets: _settings.HideSecrets).Detail, FontSize = 11 * Zoom, MaxWidth = 320 * Zoom, TextWrapping = TextWrapping.Wrap },
         });
         return menu;
 
@@ -93,6 +98,14 @@ public partial class PopupWindow
             menu.Items.Add(entry);
             return entry;
         }
+    }
+
+    internal void ToggleHidden(ClipItem item)
+    {
+        if (item.Kind != ClipKind.Text) return;
+        bool hide = !item.IsCovered(_settings.HideSecrets);
+        _store.SetHidden(item, hide, _settings.HideSecrets);
+        ShowToast(!hide ? "Shown in the list again" : item.Name == null ? "Hidden, but still pasted in full. Give it a name to find it" : "Hidden, but still pasted in full");
     }
 
     // ---- Several items pasted together, in the order they were picked. Searching and filtering keep them.

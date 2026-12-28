@@ -21,10 +21,11 @@ public sealed record ContentKind(string Label, string Plural, string Glyph, stri
         Code = new("Code", "Code files", "\uE943", "#B0FF00", "#529400"),
         Model = new("3D model", "3D models", "\uE7B8", "#FF8126", "#F04E00"),
         Folder = new("Folder", "Folders", "\uE8B7", "#FFE100", "#C47000"),
-        File = new("File", "Files", "\uE7C3", "#CBD5E1", "#475569");
+        File = new("File", "Files", "\uE7C3", "#CBD5E1", "#475569"),
+        Hidden = new("Hidden", "Hidden", "\uE72E", "#FFC21A", "#A86200");
 
     public static readonly ContentKind[] All =
-        [Text, Link, Colour, Image, ImageFile, Audio, Video, Pdf, Document, Archive, Program, Code, Model, Folder, File];
+        [Text, Link, Colour, Image, ImageFile, Audio, Video, Pdf, Document, Archive, Program, Code, Model, Folder, File, Hidden];
 
     private static readonly Dictionary<string, ContentKind> ByExtension = new(StringComparer.OrdinalIgnoreCase);
 

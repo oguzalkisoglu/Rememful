@@ -68,6 +68,7 @@ public partial class PopupWindow
         {
             item = ClipItem.FromText(EditBox.Text);
             item.SourceApp = "Edited in Rememful";
+            item.Hidden = _editing.Hidden == true ? true : null;
             item = _store.Add(item);
         }
         PasteRequested?.Invoke([item], true, _pasteTarget); // hides the window; the next time it opens with the list

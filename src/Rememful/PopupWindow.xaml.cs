@@ -364,7 +364,7 @@ public partial class PopupWindow : Window
     {
         _hoverTimer.Stop();
         if (_hovered is not { DataContext: ClipRow row }) return;
-        if (_hovered is TextBlock) await _preview.ShowTextAsync(_hovered, row.Item.Text!.Trim(), SearchBox.Text.Trim());
+        if (_hovered is TextBlock) await _preview.ShowTextAsync(_hovered, row.ShownText!.Trim(), SearchBox.Text.Trim());
         else if (_store.LoadImage(row.Item) is { } png)
         {
             try { await _preview.ShowImageAsync(_hovered, png, row.PlacesInImage); }
@@ -377,7 +377,7 @@ public partial class PopupWindow : Window
     private static bool HidesText(TextBlock shown)
     {
         if (shown.DataContext is not ClipRow { Item.Kind: ClipKind.Text } row) return false;
-        if (row.Item.Text!.Trim().Contains('\n') || row.StartsLater) return true;
+        if (row.ShownText!.Trim().Contains('\n') || row.StartsLater) return true;
         var full = new TextBlock { Text = row.Preview, FontSize = shown.FontSize, FontFamily = shown.FontFamily, TextWrapping = TextWrapping.Wrap,
             LineHeight = shown.LineHeight, LineStackingStrategy = shown.LineStackingStrategy };
         full.Measure(new Size(shown.ActualWidth, double.PositiveInfinity));
@@ -551,7 +551,7 @@ public partial class PopupWindow : Window
         var selected = (List.SelectedItem as ClipRow)?.Item;
         int index = List.SelectedIndex;
         bool stress = Look.Of(_settings.Look).StressesNames;
-        var rows = _store.Search(SearchBox.Text).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages, stress)).ToList();
+        var rows = _store.Search(SearchBox.Text, _settings.HideSecrets).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages, stress, _settings.HideSecrets)).ToList();
         _picked.RemoveAll(i => !_store.Items.Contains(i));
         ShowPicks(rows);
         bool byDay = Look.Of(_settings.Look).ByDay;
@@ -696,6 +696,7 @@ public partial class PopupWindow : Window
                 MoveFilter(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
                 break;
             case Key.E when item != null && CanEdit(item) && Keyboard.Modifiers == ModifierKeys.Control: StartEditing(item); break;
+            case Key.H when item?.Kind == ClipKind.Text && Keyboard.Modifiers == ModifierKeys.Control: ToggleHidden(item); break;
             case Key.P when item != null && Keyboard.Modifiers == ModifierKeys.Control: _store.TogglePin(item); break;
             // In the middle of the search text, Delete edits the text as usual.
             case Key.Delete when item != null && cursorAtEnd && !e.IsRepeat: Delete(item); break;
@@ -806,7 +807,7 @@ public partial class PopupWindow : Window
     /// <summary>The text of an item that is a link, if the point (relative to that text) is on its letters and not beside them.</summary>
     internal static TextBlock? LinkTextAt(ListBoxItem item, Func<IInputElement, Point> position)
     {
-        if (item.DataContext is not ClipRow { Item.Link: not null } || FindText(item) is not { } text) return null;
+        if (item.DataContext is not ClipRow { Link: not null } || FindText(item) is not { } text) return null;
         return text.InputHitTest(position(text)) is Run ? text : null;
     }
 
@@ -834,7 +835,7 @@ public partial class PopupWindow : Window
 
     internal void ClickItem(ClipRow row, bool onLinkText)
     {
-        if (onLinkText && row.Item.Link is { } link && Keyboard.Modifiers == ModifierKeys.None) OpenLink(link);
+        if (onLinkText && row.Link is { } link && Keyboard.Modifiers == ModifierKeys.None) OpenLink(link);
         else PasteRequested?.Invoke([row.Item], Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
     }
 
@@ -881,16 +882,22 @@ public partial class PopupWindow : Window
 
 /// <summary>How one item is shown in the list.</summary>
 public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? thumbnails = null, double dpi = 1,
-    Size? roomForImage = null, bool stressName = false) : INotifyPropertyChanged
+    Size? roomForImage = null, bool stressName = false, bool hideSecrets = true) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private readonly Size _room = roomForImage ?? new(400, 148);
 
     public ClipItem Item => item;
 
-    private readonly ContentKind _kind = ContentKind.Of(item);
+    /// <summary>The text without what is covered, see <see cref="Secrets"/>.</summary>
+    public string? ShownText { get; } = item.ShownText(hideSecrets);
+    private readonly string? _coveredKind = item.CoveredKind(hideSecrets);
+    /// <summary>The address of a link that can be seen.</summary>
+    public Uri? Link => _coveredKind == null ? item.Link : null;
+
+    private readonly ContentKind _kind = item.CoveredKind(hideSecrets) != null ? ContentKind.Hidden : ContentKind.Of(item);
     public string Glyph => _kind.Glyph;
-    public string KindLabel => ContentKind.Describe(item);
+    public string KindLabel => _coveredKind ?? ContentKind.Describe(item);
     public string SpokenName => (PickNumber > 0 ? $"Picked {PickNumber}, " : "") + (item.Name == null ? "" : item.Name + ", ") + $"{KindLabel}: {Preview}";
 
     private int _pickNumber;
@@ -929,7 +936,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
             int length = item.IsFolder ? shown.Length : Path.GetFileNameWithoutExtension(shown).Length;
             return length == 0 ? null : (0, length); // ".gitignore" is all extension
         }
-        if (item.Link is not { Host.Length: > 0 } link || StartsLater) return null;
+        if (Link is not { Host.Length: > 0 } link || StartsLater) return null;
         // What stands before an @ can pretend to be the website.
         int from = link.UserInfo.Length > 0 ? shown.IndexOf('@') + 1 : 0;
         int start = shown.IndexOf(link.Host, from, StringComparison.OrdinalIgnoreCase);
@@ -940,14 +947,14 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     private string WithoutScheme(string text)
     {
         const string scheme = "https://";
-        return stressName && item.Link is { Host.Length: > 0 } && text.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)
+        return stressName && Link is { Host.Length: > 0 } && text.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)
             && !(MarkedText.Find(text, query) is { } match && match.Start < scheme.Length) ? text[scheme.Length..] : text;
     }
 
     /// <summary>The searched words are so far into the text that the row starts shortly before them.</summary>
     public bool StartsLater => _start.Value > 0;
     private readonly Lazy<int> _start = new(() =>
-        MarkedText.Find(item.Text ?? "", query) is { } match && match.Start > (item.Link != null ? 30 : 70) ? match.Start : 0);
+        MarkedText.Find(item.ShownText(hideSecrets) ?? "", query) is { } match && match.Start > (item.Link != null ? 30 : 70) ? match.Start : 0);
 
     /// <summary>A link takes one line: the rest of a long one is seldom worth reading, and rows of one height are easier to scan.</summary>
     public TextWrapping Wrapping => item.Link != null ? TextWrapping.NoWrap : TextWrapping.Wrap;
@@ -963,7 +970,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     {
         ClipKind.Image => $"{item.Width} × {item.Height}",
         ClipKind.Files => string.Join(", ", item.Files.Take(20).Select(NameOf)),
-        _ => WithoutScheme(OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: item.Link != null ? 12 : 30))),
+        _ => WithoutScheme(OnOneLine(MarkedText.StartingNear(ShownText!, _start.Value, before: item.Link != null ? 12 : 30))),
     };
 
     private static string OnOneLine(string text) => string.Join(' ', text[..Math.Min(text.Length, 2000)]
@@ -995,12 +1002,13 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
             if (extensions.Count > 0)
                 yield return (extensions.Count == 1 ? "Extension" : "Extensions", string.Join(", ", extensions.Take(6)) + (extensions.Count > 6 ? "…" : ""));
             if (item.Kind == ClipKind.Image) yield return ("Size", $"{Preview} pixels");
-            if (item.Text is { } text)
+            if (item.Text is { } text && _coveredKind == null)
             {
                 int lines = text.Trim().Count(c => c == '\n') + 1;
                 yield return ("Length", $"{text.Length:N0} character{(text.Length == 1 ? "" : "s")}{(lines > 1 ? $", {lines:N0} lines" : "")}");
             }
-            if (item.Link != null) yield return ("Click", "the text to open it, beside the text to copy it");
+            if (item.IsCovered(hideSecrets)) yield return ("Hidden", "pasted in full; right-click to show it");
+            if (Link != null) yield return ("Click", "the text to open it, beside the text to copy it");
             if (item.SourceApp != null) yield return ("From", item.SourceApp);
             var used = item.LastUsedUtc.ToLocalTime();
             string age = Age(DateTime.UtcNow - item.LastUsedUtc), date = used.ToString("d");
@@ -1034,7 +1042,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     public double ThumbnailHeight => Math.Max(16, item.Height * ThumbnailScale);
 
     /// <summary>The colour itself when the text is a hex colour.</summary>
-    public Brush? Swatch => item.HexColour is { } hex ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) : null;
+    public Brush? Swatch => _coveredKind == null && item.HexColour is { } hex ? new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) : null;
     public Visibility SwatchVisibility => Swatch == null ? Visibility.Collapsed : Visibility.Visible;
 
     private static string NameOf(string path) =>

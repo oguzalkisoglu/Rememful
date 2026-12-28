@@ -35,10 +35,10 @@ public sealed class HistoryStore
     public IReadOnlyList<ClipItem> Items => _items;
 
     /// <summary>The last used first; pinned items stay in their place. Only an item whose name was typed comes before the others.</summary>
-    public IEnumerable<ClipItem> Search(string query)
+    public IEnumerable<ClipItem> Search(string query, bool hideSecrets = true)
     {
         query = query.Trim();
-        return query.Length == 0 ? _items : _items.Where(i => i.Matches(query)).OrderBy(i => i.NameRank(query));
+        return query.Length == 0 ? _items : _items.Where(i => i.Matches(query, hideSecrets)).OrderBy(i => i.NameRank(query));
     }
 
     /// <summary>Adds an item, or moves the existing copy of the same content to the top.</summary>
@@ -95,6 +95,21 @@ public sealed class HistoryStore
     {
         item.Pinned = !item.Pinned;
         Trim();
+        Changed?.Invoke();
+    }
+
+    public void SetHidden(ClipItem item, bool hidden, bool hideSecrets)
+    {
+        item.SetHidden(hidden, hideSecrets);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Deletes what is covered in the list and was last used before that time. Pinned items stay.</summary>
+    public void DeleteCovered(DateTime lastUsedBeforeUtc, bool hideSecrets)
+    {
+        var old = _items.Where(i => !i.Pinned && i.LastUsedUtc < lastUsedBeforeUtc && i.IsCovered(hideSecrets)).ToList();
+        if (old.Count == 0) return;
+        foreach (var item in old) Drop(item);
         Changed?.Invoke();
     }
 

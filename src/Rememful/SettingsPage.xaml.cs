@@ -116,6 +116,8 @@ public partial class SettingsPage : UserControl
         PersistBox.IsChecked = settings.KeepAfterRestart;
         AutostartBox.IsChecked = Autostart.Enabled;
         CleanLinksBox.IsChecked = settings.CleanLinks;
+        SecretsBox.IsChecked = settings.HideSecrets;
+        DeleteCoveredBox.IsChecked = settings.DeleteCovered;
         UpdateBox.IsChecked = settings.UpdateAutomatically;
         VersionText.Text = $"Rememful {AppVersion}" + (settings.UpdatedOn is { } day
             ? $"\nLast updated: {day.ToString("d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : "");
@@ -186,6 +188,8 @@ public partial class SettingsPage : UserControl
         _settings.ExcludedApps = Settings.ParseApps(AppsBox.Text);
         _settings.KeepAfterRestart = PersistBox.IsChecked == true;
         _settings.CleanLinks = CleanLinksBox.IsChecked == true;
+        _settings.HideSecrets = SecretsBox.IsChecked == true;
+        _settings.DeleteCovered = DeleteCoveredBox.IsChecked == true;
         _settings.UpdateAutomatically = UpdateBox.IsChecked == true;
         bool autostart = AutostartBox.IsChecked == true;
         if (Autostart.Enabled != autostart) Autostart.Enabled = autostart;

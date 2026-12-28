@@ -29,6 +29,10 @@ Rememful next starts after that.
 
 Not every program marks passwords as private. If yours does not, add it to the list.
 
+**Hidden items.** Card numbers, IBANs and the secret keys of well-known services are covered in the list, and so is any
+text you hide yourself. This is against curious eyes, not against programs: the item is stored like any other. Turn on
+"Delete hidden items after an hour" in Settings to keep them only briefly.
+
 **How to delete it.**
 - One item: Delete. It is removed from the disk right away; Undo works from memory for a few seconds.
 - Everything except pinned items: the bin at the top of the list, or "Clear all" in the tray menu.

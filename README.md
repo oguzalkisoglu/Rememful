@@ -23,6 +23,7 @@ files you copy, and lets you search them and paste them again.
 - **Clean links:** the tracking parts of a link, such as `utm_source`, are left out when you paste it.
 - **QR codes:** show a link as a QR code and open it on your phone.
 - **Your look:** dark or light, any neon colour, three layouts, your font and size, a see-through background.
+- **Hides secrets:** card numbers, IBANs and secret keys are covered in the list, and still pasted in full.
 - **Private:** what you copy stays on your PC, encrypted. Password managers can be left out.
 - **Up to date:** new versions install themselves.
 
@@ -57,6 +58,7 @@ tray icon's tooltip shows the current ones.
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
 | Ctrl+E | Edit a text before pasting it |
+| Ctrl+H | Hide or show the content of a text |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
 | Right-click or Menu key | More: paste a text in another form, edit it first, paste or copy the text in an image, open a link or show it as a QR code, show a file in its folder, see where and when it was copied |
 | F2 | Go through the three looks |
@@ -83,6 +85,9 @@ icon to pause recording, clear the history, or change settings.
   Files are pasted together as files. Images can only be pasted one at a time.
 - An item with a name is also pinned. Type the name, or its beginning, and press Enter to paste it. Save an empty name to
   remove it.
+- Card numbers, IBANs and the secret keys of well-known services are covered, as in `•••• •••• •••• 1111`. The app cannot
+  recognise a normal password: right-click it and choose **Hide content**, and give it a name to find it again. Pasting
+  works as always. Images are not covered, and what is covered cannot be searched for.
 - Rest the mouse on an item to see its details: kind, size, program, time and folder.
 - Move the mouse past the top or bottom of the list to keep scrolling.
 - The bin at the top clears everything except pinned items. It asks first, because that cannot be undone.
@@ -110,6 +115,7 @@ letter or two.
 - **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
 - **Keep history after a restart:** on at first, and encrypted for your Windows account.
 - **Remove tracking from links:** on at first. Turn it off to paste links exactly as you copied them.
+- **Hide card numbers, IBANs and secret keys:** on at first. Hidden items can also be deleted after an hour, unless pinned.
 - **Start with Windows** and **Update automatically.** Your version, and when it was last updated, are at the bottom.
 
 ## Privacy
@@ -158,8 +164,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.8.2
-    git push origin main v1.8.2
+    git tag v1.9.1
+    git push origin main v1.9.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

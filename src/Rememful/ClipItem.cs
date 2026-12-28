@@ -35,6 +35,8 @@ public sealed class ClipItem
     public bool Pinned { get; set; }
     /// <summary>A short name the user gave it. Typing that name finds the item first.</summary>
     public string? Name { get; set; }
+    /// <summary>What the user chose; null leaves it to the app, which covers the <see cref="Secrets"/> in a text.</summary>
+    public bool? Hidden { get; set; }
 
     public static ClipItem FromText(string text, string? html = null, string? rtf = null) => new()
     {
@@ -130,12 +132,35 @@ public sealed class ClipItem
     public string? HexColour => Text is { Length: < 20 } text && text.Trim() is { Length: 4 or 7 } hex
         && hex[0] == '#' && hex.Skip(1).All(char.IsAsciiHexDigit) ? hex : null;
 
+    private List<Secret> FoundSecrets => _foundSecrets ??= Text == null ? [] : Secrets.Find(Text);
+    private List<Secret>? _foundSecrets;
+    private string? _coveredText;
+
+    /// <summary>Something in it is covered in the list. It is still pasted in full.</summary>
+    public bool IsCovered(bool hideSecrets) => Text != null && (Hidden ?? (hideSecrets && FoundSecrets.Count > 0));
+
+    /// <summary>What it is when nothing else can be seen of it, such as "IBAN"; null when it is not covered, or only in part.</summary>
+    public string? CoveredKind(bool hideSecrets)
+    {
+        if (!IsCovered(hideSecrets)) return null;
+        if (Hidden == true) return "Hidden text";
+        return FoundSecrets is [var only] && only.Length >= Text!.Trim().Length ? only.Label : null;
+    }
+
+    /// <summary>The text as the list may show it.</summary>
+    public string? ShownText(bool hideSecrets) => !IsCovered(hideSecrets) ? Text
+        : Hidden == true ? Secrets.Dots : _coveredText ??= Secrets.Cover(Text!, FoundSecrets);
+
+    /// <summary>Hiding a text with secrets in it covers only those, any other text all of it.</summary>
+    public void SetHidden(bool hidden, bool hideSecrets) => Hidden = !hidden ? false : hideSecrets && FoundSecrets.Count > 0 ? null : true;
+
     private static string HashOf(ClipKind kind, byte[] content) =>
         $"{kind}:{Convert.ToHexString(SHA256.HashData(content))}";
 
-    public bool Matches(string query)
+    /// <summary>What is covered is not found either, or searching would tell what it is.</summary>
+    public bool Matches(string query, bool hideSecrets = true)
     {
-        return NameRank(query) < 2 || Has(Name) || Has(Text) || FindInImage(query).Count > 0 || Has(SourceApp) || Files.Any(Has) || Has(Kind.ToString()) || Has(ContentKind.Of(this).Label);
+        return NameRank(query) < 2 || Has(Name) || Has(ShownText(hideSecrets)) || (IsCovered(hideSecrets) && (Has("Hidden") || Has(CoveredKind(hideSecrets)))) || FindInImage(query).Count > 0 || Has(SourceApp) || Files.Any(Has) || Has(Kind.ToString()) || Has(ContentKind.Of(this).Label);
         bool Has(string? s) => s != null && MarkedText.Find(s, query) != null;
     }
 }

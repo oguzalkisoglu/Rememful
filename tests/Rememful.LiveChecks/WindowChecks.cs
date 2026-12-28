@@ -66,6 +66,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         ColourWheel();
         await TourAsync();
         await EditsAsync();
+        await HidesSecretsAsync();
         await MenuAndUndoAsync();
         await LongLinksAsync();
         OpensInTheCentre();
@@ -843,12 +844,56 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(before, _list.Height, "and the list is as high as before");
     }
 
+    private async Task HidesSecretsAsync()
+    {
+        const string card = "4111 1111 1111 1111", covered = "•••• •••• •••• 1111"; // the example number of the card company
+        var pasted = new List<string>();
+        void Note(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted.Add(items.Single().Text!);
+        string Everything() => string.Join("|", Inside(_list).OfType<TextBlock>().Where(t => t.IsVisible)
+            .Select(t => Highlight.GetContent(t)?.Text ?? t.Text));
+        _list.PasteRequested += Note;
+        var item = _store.Add(ClipItem.FromText(card));
+        foreach (var look in Enum.GetValues<AppLook>())
+        {
+            _list.ChangeLook(look);
+            _list.UpdateLayout();
+            await Task.Delay(50);
+            Check.That(Everything().Contains(covered) && !Everything().Contains("4111"), $"a card number is covered in the list ({look})");
+        }
+        _list.ChangeLook(AppLook.Clean);
+        _list.ClickItem(RowOf(item), onLinkText: false);
+        Check.Same(card, string.Join("|", pasted), "a click pastes all of it");
+        var entry = _list.BuildMenu(item).Items.OfType<MenuItem>().Single(m => (m.Header as string) == "Show content");
+        entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Check.Same(card, RowOf(item).Preview, "the menu can show it");
+
+        string original = _long.Text!;
+        _list.ToggleHidden(_long);
+        _list.UpdateLayout();
+        Check.That(RowOf(_long).Preview == Secrets.Dots && !Everything().Contains("first line"), "any text can be hidden");
+        Enter(TextOf(Secrets.Dots));
+        await Task.Delay(1200);
+        Check.That(!Preview.IsOpen, "resting the mouse on it shows nothing more");
+        Leave(TextOf(Secrets.Dots));
+        _list.StartEditing(_long);
+        ((TextBox)_list.FindName("EditBox")).Text = "changed secret";
+        _list.PasteEdited();
+        Check.That(_store.Items[0] is { Text: "changed secret", Hidden: true }, "what is made from a hidden text is hidden too");
+        _list.Prepare();
+        _list.ToggleHidden(_long);
+        Check.That(_long.Text == original && RowOf(_long).Preview.StartsWith("first line"), "and shown again");
+        _list.PasteRequested -= Note;
+        _store.Remove(_store.Items[0]);
+        _store.Remove(item);
+        _list.FitHeight();
+    }
+
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
         Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
-        Check.Same("Copy, Edit…, Open link, Show QR code, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
-        Check.Same("Copy, Copy as, Edit…, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
+        Check.Same("Copy, Edit…, Open link, Show QR code, Pin, Name…, Hide content, Pick several, Delete", Menu(_link), "the menu of a link");
+        Check.Same("Copy, Copy as, Edit…, Pin, Name…, Hide content, Pick several, Delete", Menu(_long), "the menu of a text");
 
         var order = _store.Items.ToList();
         var asked = new List<string>();

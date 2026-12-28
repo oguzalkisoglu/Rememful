@@ -209,6 +209,8 @@
                 <CheckBox x:Name="PersistBox" Content="_Keep history after a restart (encrypted on this PC)" />
                 <CheckBox x:Name="AutostartBox" Content="Start with _Windows" />
                 <CheckBox x:Name="CleanLinksBox" Content="Remove _tracking from links (such as utm_source)" />
+                <CheckBox x:Name="SecretsBox" Content="_Hide card numbers, IBANs and secret keys in the list" />
+                <CheckBox x:Name="DeleteCoveredBox" Content="De_lete hidden items after an hour, unless pinned" />
                 <CheckBox x:Name="UpdateBox" Content="_Update automatically (asks GitHub for new versions)" />
             </StackPanel>
         </Border>

@@ -50,6 +50,11 @@ public sealed class Settings
     public bool KeepAfterRestart { get; set; } = true;
     /// <summary>Leave out <see cref="Tracking"/> when a link is used. The history keeps it as it was copied.</summary>
     public bool CleanLinks { get; set; } = true;
+    /// <summary>Cover card numbers, IBANs and secret keys in the list, see <see cref="Secrets"/>.</summary>
+    public bool HideSecrets { get; set; } = true;
+    /// <summary>Delete covered items once they have not been used for <see cref="CoveredLifetime"/>.</summary>
+    public bool DeleteCovered { get; set; }
+    public static readonly TimeSpan CoveredLifetime = TimeSpan.FromHours(1);
     public bool UpdateAutomatically { get; set; } = true;
     /// <summary>The version that ran last, and the day it ran for the first time.</summary>
     public string Version { get; set; } = "";
