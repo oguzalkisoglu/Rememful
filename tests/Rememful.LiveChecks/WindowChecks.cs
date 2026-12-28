@@ -65,6 +65,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await PreviewAlwaysClosesAsync();
         ColourWheel();
         await TourAsync();
+        await EditsAsync();
         await MenuAndUndoAsync();
         await LongLinksAsync();
         OpensInTheCentre();
@@ -790,12 +791,64 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.LookChosen -= Count;
     }
 
+    private async Task EditsAsync()
+    {
+        _list.Prepare();
+        _list.FitHeight();
+        double before = _list.Height;
+        int count = _store.Items.Count;
+        var pasted = new List<string>();
+        void Note(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted.Add(items.Single().Text!);
+        _list.PasteRequested += Note;
+        var box = (TextBox)_list.FindName("EditBox");
+        var button = (Button)_list.FindName("EditPaste");
+        string original = _long.Text!;
+
+        _list.StartEditing(_image);
+        Check.That(!_list.EditorOpen, "an image cannot be edited");
+        foreach (var look in Enum.GetValues<AppLook>())
+        {
+            _list.ChangeLook(look);
+            _list.StartEditing(_long);
+            _list.UpdateLayout();
+            Check.That(box.IsVisible && !Shows("ListPage") && !Shows("SettingsButton") && box.Text == original, $"editing shows the whole text ({look})");
+            Check.That(box.ExtentHeight <= box.ViewportHeight + 1 && button.TranslatePoint(new Point(0, button.ActualHeight), _list).Y <= _list.ActualHeight - 8,
+                $"it fits, with the buttons below it ({_list.ActualHeight:0} high)");
+            _list.EndEditing();
+        }
+        _list.ChangeLook(AppLook.Clean);
+        _list.StartEditing(_long);
+        box.Text = "  ";
+        Check.That(!button.IsEnabled, "nothing cannot be pasted");
+        box.Text = "changed text";
+        double height = _list.Height;
+        _store.Add(ClipItem.FromText("copied meanwhile"));
+        Check.That(_list.EditorOpen && box.Text == "changed text" && _list.Height == height, $"a new copy does not disturb the editing ({height} and {_list.Height} high, open {_list.EditorOpen}, {box.Text})");
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check.Same("changed text", string.Join("|", pasted), "the changed text is pasted");
+        Check.That(_store.Items[0].Text == "changed text" && _long.Text == original && _store.Items.Contains(_long), "it is a new item, and the original stays");
+        _list.Prepare();
+        Check.That(!_list.EditorOpen && Shows("ListPage") && Shows("SettingsButton") && !Shows("EditPage") && !Shows("TitleText"), "the next time the list opens as usual");
+
+        _list.StartEditing(_link);
+        _list.PasteEdited();
+        Check.That(pasted.Count == 2 && _store.Items.Count == count + 2, "without a change there is no new item");
+        _list.ShowSettings(true);
+        Check.That(!_list.EditorOpen && _list.SettingsPage.IsVisible && ((TextBlock)_list.FindName("TitleText")).Text == "Settings", "the settings take its place");
+        _list.ShowSettings(false);
+        _list.PasteRequested -= Note;
+        foreach (string text in new[] { "changed text", "copied meanwhile" }) _store.Remove(_store.Items.First(i => i.Text == text));
+        _list.FitHeight();
+        await Task.Delay(100);
+        Check.Same(before, _list.Height, "and the list is as high as before");
+    }
+
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
         Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
-        Check.Same("Copy, Open link, Show QR code, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
-        Check.Same("Copy, Copy as, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
+        Check.Same("Copy, Edit…, Open link, Show QR code, Pin, Name…, Pick several, Delete", Menu(_link), "the menu of a link");
+        Check.Same("Copy, Copy as, Edit…, Pin, Name…, Pick several, Delete", Menu(_long), "the menu of a text");
 
         var order = _store.Items.ToList();
         var asked = new List<string>();

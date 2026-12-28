@@ -53,6 +53,8 @@ public partial class PopupWindow
                 more.Items.Add(entry);
             }
         }
+        if (CanEdit(item)) Add("Edit…", "\uE70F", "Ctrl+E",
+            () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => StartEditing(item))); // once the menu has given the focus back
         if (pastes) Add("Copy without pasting", "\uE8C8", "", () => PasteRequested?.Invoke([item], false, 0));
 
         if (item.Link is { } link) Add("Open link", "\uE71B", "", () => OpenLink(link));

@@ -66,7 +66,7 @@ public partial class PopupWindow : Window
             HwndSource.FromHwnd(handle).AddHook(OnMessage);
         };
         // Settings stay open, so a program name can be looked up elsewhere while filling them in.
-        Deactivated += (_, _) => { if (!SettingsOpen && !TourOpen && !_dragging) Hide(); };
+        Deactivated += (_, _) => { if (!SettingsOpen && !TourOpen && !EditorOpen && !_dragging) Hide(); };
         Drag = DragWithMouse;
         _preview = new HoverPreview(this);
         Details = new DetailsTip(List);
@@ -134,6 +134,7 @@ public partial class PopupWindow : Window
         if (WindowState != WindowState.Normal) return;
         double height = FullHeight;
         if (TourOpen) LayOut(height = TourPage.WindowHeight * Zoom);
+        else if (EditorOpen) LayOut(height = EditorHeight());
         else if (!SettingsOpen)
         {
             double least = steady && SearchBox.Text.Length > 0 ? Math.Min(Height, height) : MinHeight;
@@ -429,6 +430,7 @@ public partial class PopupWindow : Window
         if (TourOpen == show) return;
         if (show)
         {
+            EndEditing();
             ShowSettings(false);
             StopHover();
             StopScrolling();
@@ -450,7 +452,11 @@ public partial class PopupWindow : Window
 
     public void ShowSettings(bool show)
     {
-        if (show) ShowTour(false);
+        if (show)
+        {
+            ShowTour(false);
+            EndEditing();
+        }
         if (SettingsButton.IsChecked != show)
         {
             SettingsButton.IsChecked = show; // comes back here through OnGearSwitched
@@ -491,6 +497,7 @@ public partial class PopupWindow : Window
     internal void Prepare()
     {
         ShowTour(false);
+        EndEditing();
         ShowSettings(false);
         EndUndo();
         EndNaming();
@@ -630,6 +637,14 @@ public partial class PopupWindow : Window
             e.Handled = e.Key is Key.Escape or Key.Enter;
             if (e.Handled) return;
         }
+        if (EditorOpen)
+        {
+            bool paste = e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control;
+            e.Handled = paste || (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None);
+            if (paste && !e.IsRepeat) PasteEdited();
+            else if (e.Handled && !paste) EndEditing();
+            return;
+        }
         if (TourOpen)
         {
             if (Tour.Recorder?.IsRecording == true || e.Key != Key.Escape || Keyboard.Modifiers != ModifierKeys.None) return;
@@ -680,6 +695,7 @@ public partial class PopupWindow : Window
             case Key.Tab when (Keyboard.Modifiers & ~ModifierKeys.Shift) == 0:
                 MoveFilter(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
                 break;
+            case Key.E when item != null && CanEdit(item) && Keyboard.Modifiers == ModifierKeys.Control: StartEditing(item); break;
             case Key.P when item != null && Keyboard.Modifiers == ModifierKeys.Control: _store.TogglePin(item); break;
             // In the middle of the search text, Delete edits the text as usual.
             case Key.Delete when item != null && cursorAtEnd && !e.IsRepeat: Delete(item); break;
@@ -743,7 +759,7 @@ public partial class PopupWindow : Window
     internal void ListLeft()
     {
         var cursor = Edge.Cursor();
-        if (_dragging || !IsActive && !Edge.IsTested || SettingsOpen || TourOpen || Edge.SideOf(cursor) is not { } side) return;
+        if (_dragging || !IsActive && !Edge.IsTested || SettingsOpen || TourOpen || EditorOpen || Edge.SideOf(cursor) is not { } side) return;
         double down = cursor.Y - LastCursor.Y;
         if (Math.Abs(down) < 1) down = _lastDown;
         // Out at the top or the bottom, or at a side shortly after the list moved.

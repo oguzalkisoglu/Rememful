@@ -19,6 +19,7 @@ files you copy, and lets you search them and paste them again.
 - **Drag and drop:** drag an image, a file or a text from the list straight into another program.
 - **Previews:** rest the mouse on an image or a long text to see it enlarged.
 - **Pastes for you:** straight into the window you came from, also as plain text, in capitals, on one line and more.
+- **Edits before pasting:** change a word or a number first; the original stays in the list.
 - **Clean links:** the tracking parts of a link, such as `utm_source`, are left out when you paste it.
 - **QR codes:** show a link as a QR code and open it on your phone.
 - **Your look:** dark or light, any neon colour, three layouts, your font and size, a see-through background.
@@ -55,8 +56,9 @@ tray icon's tooltip shows the current ones.
 | Ctrl+click or Ctrl+Space | Pick several items; Enter then pastes them together |
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
+| Ctrl+E | Edit a text before pasting it |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
-| Right-click or Menu key | More: paste a text in another form, paste or copy the text in an image, open a link or show it as a QR code, show a file in its folder, see where and when it was copied |
+| Right-click or Menu key | More: paste a text in another form, edit it first, paste or copy the text in an image, open a link or show it as a QR code, show a file in its folder, see where and when it was copied |
 | F2 | Go through the three looks |
 | Ctrl++ / Ctrl+- / Ctrl+0 | Larger, smaller, normal size |
 | Esc | Close |
@@ -72,6 +74,8 @@ icon to pause recording, clear the history, or change settings.
   as you copied it. Right after copying, Ctrl+V pastes the original as always.
 - **Paste as** in the right-click menu changes a text while pasting: UPPERCASE, lowercase, Sentence case, Capitalize Each
   Word, on one line, or without extra spaces. The item in the list stays as it is.
+- **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
+  stays as it is.
 - Pinned items stay in their place in All, and are also listed under Pinned.
 - Drag an item into another program, a mail or a folder. The original stays where it is. Texts and links go where you can
   type, not into folders. Of several picked items, dragging one takes all of them.
@@ -154,8 +158,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.7.1
-    git push origin main v1.7.1
+    git tag v1.8.2
+    git push origin main v1.8.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

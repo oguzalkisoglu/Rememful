@@ -29,7 +29,7 @@ What you can do:
 • Pin what you use often, or give it a name and type that name to find it
 • Pick several items and paste them together
 • Drag an item straight into another program
-• Paste a text in capitals, on one line or without extra spaces
+• Paste a text in capitals, on one line or without extra spaces, or edit it first
 • Paste links without tracking parts such as utm_source
 • Show a link as a QR code and open it on your phone
 • Paste the text out of an image
@@ -50,16 +50,18 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Pins and names for what you use often
 - Paste several items at once
 - Paste text in capitals, on one line or without extra spaces
+- Edit a text before pasting it
 - Paste the text out of an image
 - Drag and drop into other programs
 - Links without tracking, and QR codes for your phone
 - Encrypted history that stays on your PC
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.7.0)
+### What's new in this version (for 1.8.1)
 
 • A short tour of the best features. Open it from the settings.
 • Paste a text in another form: right-click it and choose Paste as.
+• Change a text before pasting it: right-click it and choose Edit.
 • Paste the text of an image directly into your program.
 • A new look, Polished. Press F2 in the list to see all three.
 • Six ready-made colours next to the colour wheel.

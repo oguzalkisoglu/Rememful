@@ -437,7 +437,7 @@
         <Border x:Name="KeysBar" Grid.Row="4" Height="38" Padding="16,0" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                        ToolTip="Shift+Enter: without formatting&#10;Tab: next filter&#10;Ctrl+Click or Ctrl+Space: pick several&#10;Ctrl+P: pin&#10;Ctrl+N: name&#10;Delete: remove (Ctrl+Z: undo)&#10;Right-click: more&#10;F2: next look&#10;Ctrl++ and Ctrl+-: larger or smaller (Ctrl+0: normal)&#10;Esc: close">
+                        ToolTip="Shift+Enter: without formatting&#10;Tab: next filter&#10;Ctrl+Click or Ctrl+Space: pick several&#10;Ctrl+P: pin&#10;Ctrl+N: name&#10;Ctrl+E: edit&#10;Delete: remove (Ctrl+Z: undo)&#10;Right-click: more&#10;F2: next look&#10;Ctrl++ and Ctrl+-: larger or smaller (Ctrl+0: normal)&#10;Esc: close">
                 <Border Style="{StaticResource KeyCap}"><TextBlock Text="Enter" /></Border>
                 <TextBlock x:Name="EnterLabel" Style="{StaticResource KeyLabel}" />
                 <Border Style="{StaticResource KeyCap}"><TextBlock Text="Ctrl+P" /></Border>
@@ -449,6 +449,22 @@
         </Grid>
 
         <local:SettingsPage x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" />
+        <Grid x:Name="EditPage" Grid.Row="1" Visibility="Collapsed" Margin="16,14,16,14">
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBox x:Name="EditBox" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" Padding="12,10" FontSize="{DynamicResource ItemTextSize}"
+                     AutomationProperties.Name="Text to edit" TextChanged="OnEditChanged" />
+            <DockPanel Grid.Row="1" Margin="0,12,0,0">
+                <Button x:Name="EditPaste" DockPanel.Dock="Right" MinWidth="90" FontSize="13" ToolTip="Ctrl+Enter"
+                        Style="{DynamicResource AccentButtonStyle}" Click="OnEditPaste" />
+                <Button DockPanel.Dock="Right" Content="Cancel" MinWidth="80" FontSize="13" Margin="12,0,8,0" ToolTip="Esc" Click="OnEditCancel" />
+                <TextBlock x:Name="EditHint" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </DockPanel>
+        </Grid>
         <local:TourPage x:Name="Tour" Grid.RowSpan="2" Visibility="Collapsed" />
 
         <!-- As round as the corners of the window. -->
