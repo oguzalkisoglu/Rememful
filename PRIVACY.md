@@ -7,7 +7,7 @@ Reading text in images is done by Windows on your PC.
 
 **Its only internet connection** is to GitHub, every few hours, to look for a new version and download it. As with
 any website, GitHub sees your IP address then, and it counts downloads. Turn off "Update automatically" in Settings
-and the app makes no connections at all.
+and the app makes no connections at all. The version from the Microsoft Store never makes any: the Store updates it.
 
 **What it stores.** The text, images and file names you copy, the words it can read in those images and where
 they are (so that search finds them), the name of the program you copied from, the
@@ -15,7 +15,8 @@ names you give to items, and when. Files themselves are not stored, only where t
 
 **Where.** In `%LOCALAPPDATA%\Rememful` on your PC. The history and images are encrypted for your Windows
 account. That protects them from other users of the PC and from someone who takes the disk. It does not
-protect them from programs that run under your own account.
+protect them from programs that run under your own account. The version from the Microsoft Store uses the same folder if
+it already exists. Otherwise Windows keeps its data in a folder that belongs to the app, under `%LOCALAPPDATA%\Packages`.
 
 **Dragged images.** An image you drag out of the list becomes a normal file, not encrypted, in the folder for
 temporary files of your Windows account, because other programs need one. It is deleted after an hour, or when
@@ -32,4 +33,5 @@ Not every program marks passwords as private. If yours does not, add it to the l
 - One item: Delete. It is removed from the disk right away; Undo works from memory for a few seconds.
 - Everything except pinned items: the bin at the top of the list, or "Clear all" in the tray menu.
 - Everything saved on disk: turn off "Keep history after a restart" in Settings.
-- Uninstalling keeps your history, in case you reinstall. To remove that too, delete the folder above.
+- Uninstalling keeps your history, in case you reinstall. To remove that too, delete the folder above. If the
+  Microsoft Store version made its own folder, Windows deletes that when you uninstall it.
