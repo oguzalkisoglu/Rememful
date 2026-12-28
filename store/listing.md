@@ -65,9 +65,9 @@ The pictures in `Logos`: `poster` is the 9:16 poster art, `box` the 1:1 box art,
 
 ## Submission options
 
-### Why the app needs runFullTrust
+### Why the app needs runFullTrust (at most 500 characters)
 
-Rememful is a WPF desktop program for the classic Windows desktop. It needs full trust to listen for clipboard changes while it runs in the notification area, to register a system-wide keyboard shortcut that opens its window, and to paste the chosen item into the program the user came from. These desktop functions are not available to an app in an app container. It does not ask for administrator rights, does not install services or drivers, and does not send any clipboard content over the internet.
+Rememful is a WPF desktop program. It needs full trust to notice clipboard changes while it runs in the notification area, to register a system-wide keyboard shortcut that opens its window, and to paste the chosen item into the program the user came from. An app in an app container cannot do this. It does not ask for administrator rights, installs no services or drivers, and never sends clipboard content over the internet.
 
 ### Notes for certification
 
