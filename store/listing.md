@@ -59,6 +59,10 @@ clipboard manager, clipboard history, copy paste, screenshot search, snippets, O
 
 The four pictures in `Screenshots`, in that order.
 
+### Store logos
+
+The pictures in `Logos`: `poster` is the 9:16 poster art, `box` the 1:1 box art, and the three `tile` files are the display images.
+
 ## Submission options
 
 ### Why the app needs runFullTrust
