@@ -203,10 +203,11 @@ public partial class PopupWindow : Window
         var look = Look.Of(_settings.Look);
         ShowBars();
         ListPage.Margin = new(0, -36, 0, 0); // beside the buttons above
-        SearchArea.Margin = new(look.ShowsKeys ? 16 : 12, 9, 104, 0);
-        // In Clean the search text starts exactly above the text of the items.
-        SearchBox.Padding = new(look.ShowsKeys ? 36 : 40, 0, 10, 0);
-        SearchHint.Margin = new(look.ShowsKeys ? 39 : 43, 0, 0, 0);
+        SearchArea.Margin = new(look.SearchInset, 9, 104, 0);
+        // The search text starts exactly above the text of the items, and the icon above theirs.
+        SearchBox.Padding = new(52 - look.SearchInset, 0, 10, 0);
+        SearchHint.Margin = new(55 - look.SearchInset, 0, 0, 0);
+        SearchGlass.Margin = new(25 - look.SearchInset, 0, 0, 0);
         PlaceHighlightsSoon(animate: false);
     }
 
@@ -499,7 +500,8 @@ public partial class PopupWindow : Window
     {
         var selected = (List.SelectedItem as ClipRow)?.Item;
         int index = List.SelectedIndex;
-        var rows = _store.Search(SearchBox.Text).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages)).ToList();
+        bool stress = Look.Of(_settings.Look).StressesNames;
+        var rows = _store.Search(SearchBox.Text).Where(PassesFilter).Select(item => new ClipRow(item, SearchBox.Text.Trim(), _thumbnails, VisualTreeHelper.GetDpi(this).DpiScaleX * Zoom, RoomForImages, stress)).ToList();
         _picked.RemoveAll(i => !_store.Items.Contains(i));
         ShowPicks(rows);
         bool byDay = Look.Of(_settings.Look).ByDay;
@@ -633,7 +635,7 @@ public partial class PopupWindow : Window
             case Key.Delete when item != null && cursorAtEnd && !e.IsRepeat: Delete(item); break;
             case Key.Z when _removed.Count > 0 && Keyboard.Modifiers == ModifierKeys.Control: Undo(); break;
             case Key.F2 when !e.IsRepeat:
-                ChangeLook(Look.Other(_settings.Look));
+                ChangeLook(Look.Next(_settings.Look));
                 ShowToast($"Look: {Look.Of(_settings.Look).Name}");
                 break;
             case Key.OemPlus or Key.Add when Keyboard.Modifiers.HasFlag(ModifierKeys.Control): Resize(Settings.NextScale(_settings.Scale, 1)); break;
@@ -813,7 +815,7 @@ public partial class PopupWindow : Window
 
 /// <summary>How one item is shown in the list.</summary>
 public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? thumbnails = null, double dpi = 1,
-    Size? roomForImage = null) : INotifyPropertyChanged
+    Size? roomForImage = null, bool stressName = false) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     private readonly Size _room = roomForImage ?? new(400, 148);
@@ -851,7 +853,30 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";
     public string PinLabel => item.Pinned ? "Unpin" : "Pin";
 
-    public MarkedText MarkedPreview => new(Preview, query);
+    public MarkedText MarkedPreview => new(Preview, query, stressName ? NameIn(Preview) : null);
+
+    /// <summary>Where the website of a link or the name of a file is, without its extension; null for anything else.</summary>
+    private (int, int)? NameIn(string shown)
+    {
+        if (item is { Kind: ClipKind.Files, Files.Count: 1 })
+        {
+            int length = item.IsFolder ? shown.Length : Path.GetFileNameWithoutExtension(shown).Length;
+            return length == 0 ? null : (0, length); // ".gitignore" is all extension
+        }
+        if (item.Link is not { Host.Length: > 0 } link || StartsLater) return null;
+        // What stands before an @ can pretend to be the website.
+        int from = link.UserInfo.Length > 0 ? shown.IndexOf('@') + 1 : 0;
+        int start = shown.IndexOf(link.Host, from, StringComparison.OrdinalIgnoreCase);
+        return start < 0 ? null : (start, link.Host.Length);
+    }
+
+    /// <summary>Nearly every link starts with https://, so it says nothing. It stays if the user searches for it.</summary>
+    private string WithoutScheme(string text)
+    {
+        const string scheme = "https://";
+        return stressName && item.Link is { Host.Length: > 0 } && text.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)
+            && !(MarkedText.Find(text, query) is { } match && match.Start < scheme.Length) ? text[scheme.Length..] : text;
+    }
 
     /// <summary>The searched words are so far into the text that the row starts shortly before them.</summary>
     public bool StartsLater => _start.Value > 0;
@@ -872,7 +897,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     {
         ClipKind.Image => $"{item.Width} × {item.Height}",
         ClipKind.Files => string.Join(", ", item.Files.Take(20).Select(NameOf)),
-        _ => OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: item.Link != null ? 12 : 30)),
+        _ => WithoutScheme(OnOneLine(MarkedText.StartingNear(item.Text!, _start.Value, before: item.Link != null ? 12 : 30))),
     };
 
     private static string OnOneLine(string text) => string.Join(' ', text[..Math.Min(text.Length, 2000)]

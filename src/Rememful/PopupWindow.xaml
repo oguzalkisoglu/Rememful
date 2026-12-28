@@ -165,7 +165,7 @@
         <Grid x:Name="SearchArea" Grid.Row="0" Margin="16,12,16,0">
             <TextBox x:Name="SearchBox" AllowDrop="False" Padding="36,0,10,0" FontSize="12" Height="26" MinHeight="0" VerticalContentAlignment="Center"
                      AutomationProperties.Name="Search history" TextChanged="OnSearchChanged" />
-            <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Margin="13,0"
+            <TextBlock x:Name="SearchGlass" Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Margin="13,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource SearchIcon}" />
             <TextBlock x:Name="SearchHint" Text="Search text, images, files or apps" FontSize="12" Margin="39,0,0,0"
@@ -280,12 +280,13 @@
 
                         <!-- What it is, at a glance: every kind has its own icon and colour. -->
                         <Grid Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Top">
-                            <Border CornerRadius="14" Background="{Binding KindBackground}" Opacity="{DynamicResource TileOpacity}" />
+                            <Border CornerRadius="{DynamicResource TileCorner}" Background="{Binding KindBackground}" Opacity="{DynamicResource TileOpacity}" />
                             <Border x:Name="Ring" CornerRadius="14" BorderBrush="{Binding KindBrush}" />
                             <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding KindBrush}" />
+                            <Border x:Name="ChosenTile" CornerRadius="{DynamicResource TileCorner}" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
                             <!-- On the strong highlight of light mode the icon's own colour could vanish. -->
-                            <TextBlock x:Name="Ink" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" Opacity="0"
+                            <TextBlock x:Name="Ink" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" Opacity="0" Foreground="{DynamicResource Ink}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <!-- Its turn when several items are pasted together. -->
                             <Border CornerRadius="12" Width="24" Height="24" Visibility="{Binding PickVisibility}"
@@ -296,7 +297,7 @@
                         </Grid>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <Border CornerRadius="3" HorizontalAlignment="Left" Margin="0"
+                            <Border CornerRadius="{DynamicResource ImageCorner}" HorizontalAlignment="Left" Margin="0"
                                     Width="{Binding ThumbnailWidth}" Height="{Binding ThumbnailHeight}"
                                     BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                                     Visibility="{Binding ThumbnailVisibility}"
@@ -304,7 +305,7 @@
                                 <Border.Background>
                                     <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="Uniform" />
                                 </Border.Background>
-                                <local:WordMarks CornerRadius="3" Places="{Binding PlacesInImage}" Aspect="{Binding ImageAspect}" />
+                                <local:WordMarks CornerRadius="{DynamicResource ImageCorner}" Places="{Binding PlacesInImage}" Aspect="{Binding ImageAspect}" />
                             </Border>
                             <DockPanel x:Name="TitleLine" Visibility="{Binding TitleVisibility}">
                                 <Border Width="16" Height="16" CornerRadius="4" Margin="0,1,8,0" VerticalAlignment="Center"
@@ -358,6 +359,7 @@
                             <Setter TargetName="RowFade" Property="Visibility" Value="Visible" />
                             <Setter TargetName="RowFade" Property="Background" Value="{DynamicResource RowButtonsBackSelected}" />
                             <Setter TargetName="Ink" Property="Opacity" Value="{DynamicResource InkOpacity}" />
+                            <Setter TargetName="ChosenTile" Property="Opacity" Value="{DynamicResource TileChosen}" />
                             <Setter TargetName="Ring" Property="BorderThickness" Value="{DynamicResource TileRing}" />
                             <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />

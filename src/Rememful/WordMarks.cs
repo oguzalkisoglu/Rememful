@@ -33,7 +33,9 @@ public sealed class WordMarks : FrameworkElement
 
     public double LineWidth { get; set; } = 1;
     /// <summary>That of the image, so the shade does not stick out at the corners.</summary>
-    public double CornerRadius { get; set; }
+    public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
+        nameof(CornerRadius), typeof(CornerRadius), typeof(WordMarks), new FrameworkPropertyMetadata(default(CornerRadius), FrameworkPropertyMetadataOptions.AffectsRender));
+    public CornerRadius CornerRadius { get => (CornerRadius)GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
 
     private static readonly Brush Shade = new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0));
 
@@ -53,7 +55,7 @@ public sealed class WordMarks : FrameworkElement
 
         var words = new GeometryGroup { FillRule = FillRule.Nonzero }; // boxes may overlap
         foreach (var box in boxes) words.Children.Add(new RectangleGeometry(box, LineWidth, LineWidth));
-        var image = new RectangleGeometry(new Rect(left, top, width, height), CornerRadius, CornerRadius);
+        var image = new RectangleGeometry(new Rect(left, top, width, height), CornerRadius.TopLeft, CornerRadius.TopLeft);
         dc.DrawGeometry(Shade, null, new CombinedGeometry(GeometryCombineMode.Exclude, image, words));
 
         // Two lines, so that the frame shows whatever colours the image and the theme have.

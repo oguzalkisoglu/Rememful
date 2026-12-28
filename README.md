@@ -7,7 +7,7 @@
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
-![The list in its two looks: Clean in dark mode, and Timeline in light mode](docs/screenshot.png)
+![The list in two of its looks: Clean in dark mode, and Timeline in light mode](docs/screenshot.png)
 
 ## Features
 
@@ -93,8 +93,8 @@ letter or two.
 
 ### Settings
 
-- **Look:** Clean, or Timeline, which groups your items by day.
-- **Colours:** dark mode, a wheel of neon colours, the opacity of the background, and blur behind it.
+- **Look:** Clean; Polished, with icons on tiles and names that stand out; or Timeline, which groups your items by day.
+- **Colours:** dark mode, six ready-made colours, a wheel of neon colours, the opacity of the background, and blur behind it.
 - **Text:** font, text size, and the size of the whole window.
 - **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
 - **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
@@ -148,8 +148,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.4.2
-    git push origin main v1.4.2
+    git tag v1.5.1
+    git push origin main v1.5.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

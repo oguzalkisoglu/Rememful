@@ -312,6 +312,10 @@ internal sealed class WindowChecks(string dir, bool onScreen)
             int headings = Inside(list).OfType<GroupItem>().Count();
             Check.Same($"4 rows, one line is 42 high, {(look == AppLook.Timeline ? 1 : 0)} headings",
                 $"{rows.Count} rows, one line is {string.Join("/", heights)} high, {headings} headings", $"the look {look}");
+            _list.UpdateLayout();
+            double Left(string name) => ((FrameworkElement)_list.FindName(name)).TranslatePoint(new Point(), _list).X;
+            var title = Inside(rows.First(r => ((ClipRow)r.DataContext).Item == _link)).OfType<TextBlock>().Last(t => t.IsVisible && Highlight.GetContent(t) != null);
+            Check.Same(Math.Round(title.TranslatePoint(new Point(), _list).X), Math.Round(Left("SearchHint")), $"the search text is above the text of the items ({look})");
             // Two quick steps, as with a held arrow key: the highlight must end up on the last row.
             list.SelectedIndex = 1;
             await Task.Delay(60);
@@ -712,6 +716,10 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same("#FF0022", chosen, "a click on the colour wheel changes the theme");
 
         var page = _list.SettingsPage;
+        var ready = ((Panel)page.FindName("ReadyColours")).Children.OfType<RadioButton>().ToList();
+        Check.That(ready.All(r => r.IsChecked != true), "a colour of the wheel is none of the ready-made ones");
+        ready[0].IsChecked = true;
+        Check.Same((Palette.Ready[0].Color, Palette.Ready[0].Name), (chosen, ((TextBlock)page.FindName("ColorName")).Text), "a click on a ready-made colour changes the theme");
         int saved = 0;
         page.HotkeyChanged += () => saved++;
         page.TryHotkey = (_, key) => key != Key.Q; // as if another program used Q

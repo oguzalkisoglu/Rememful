@@ -27,7 +27,7 @@ public sealed class HoverPreview
     private readonly Grid _full;
     private readonly Border _small;
     private readonly Border _imageLayer;
-    private readonly WordMarks _marks = new() { LineWidth = 2, CornerRadius = 8 };
+    private readonly WordMarks _marks = new() { LineWidth = 2, CornerRadius = new(8) };
     private readonly Border _textLayer;
     private readonly TextBlock _text;
     private readonly ImageBrush _image = new() { Stretch = Stretch.Uniform };

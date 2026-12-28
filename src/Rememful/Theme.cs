@@ -13,6 +13,12 @@ public sealed class Palette(Color picked)
         ["Emerald"] = "#34D399", ["Cyan"] = "#22D3EE", ["Indigo"] = "#818CF8", ["Violet"] = "#A78BFA",
         ["Rose"] = "#FB7185", ["Coral"] = "#FB923C", ["Amber"] = "#FBBF24", ["Graphite"] = "#D4D4D8",
     };
+    /// <summary>Colours that look good everywhere in the app, for those who do not want to search on the wheel.</summary>
+    public static readonly (string Name, string Color)[] Ready =
+    [
+        ("Blue", "#146CFF"), ("Turquoise", "#00CFC8"), ("Spring green", "#00E676"),
+        ("Orange", "#FF7A1A"), ("Pink", "#FF2E93"), ("Violet", "#7653FF"),
+    ];
     public const string Default = "#00FF7F";
 
     /// <summary>Takes "#RRGGBB" or an old name. Anything else, such as a typing mistake in the settings file, gives the default.</summary>

@@ -57,9 +57,37 @@ public partial class SettingsPage : UserControl
         BlurSwitch.Unchecked += (_, _) => ChangeGlass();
         Wheel.Chosen += cell =>
         {
-            ColorName.Text = cell.ColorName;
+            ShowColour(cell.Color);
             ChangeTheme(_settings.Theme, $"#{cell.Color.R:X2}{cell.Color.G:X2}{cell.Color.B:X2}");
         };
+        foreach (var (name, color) in Palette.Ready)
+        {
+            var choice = new RadioButton { Style = (Style)Resources["ReadyColour"], GroupName = "ReadyColour", ToolTip = name, Tag = name,
+                Background = new SolidColorBrush(Theme.Parse(color)) };
+            System.Windows.Automation.AutomationProperties.SetName(choice, name);
+            choice.Checked += (_, _) =>
+            {
+                if (_loading || _showingColour) return;
+                ShowColour(Theme.Parse(color));
+                ChangeTheme(_settings.Theme, color);
+            };
+            ReadyColours.Children.Add(choice);
+        }
+    }
+
+    private bool _showingColour;
+
+    /// <summary>Marks it on the wheel and among the ready-made ones, if it is there. This does not count as choosing.</summary>
+    private void ShowColour(Color color)
+    {
+        _showingColour = true;
+        ColorName.Text = Wheel.Show(color).ColorName;
+        foreach (RadioButton choice in ReadyColours.Children)
+        {
+            choice.IsChecked = ((SolidColorBrush)choice.Background).Color == color;
+            if (choice.IsChecked == true) ColorName.Text = (string)choice.Tag;
+        }
+        _showingColour = false;
     }
 
     public void Load(Settings settings)
@@ -67,7 +95,7 @@ public partial class SettingsPage : UserControl
         _loading = true;
         _settings = settings;
         DarkSwitch.IsChecked = Theme.IsDark(settings.Theme);
-        ColorName.Text = Wheel.Show(Palette.Of(settings.Color).Picked).ColorName;
+        ShowColour(Palette.Of(settings.Color).Picked);
         foreach (RadioButton choice in Looks.Children) choice.IsChecked = (AppLook)choice.Tag == settings.Look;
         (OpacitySlider.Value, BlurSwitch.IsChecked) = (settings.Opacity, settings.BlurBehind);
         ShowOpacity();

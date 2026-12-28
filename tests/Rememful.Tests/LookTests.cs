@@ -26,14 +26,17 @@ public class LookTests
     }
 
     [Fact]
-    public void F2_switches_between_the_two_looks()
+    public void F2_goes_through_all_looks()
     {
-        Assert.Equal(AppLook.Timeline, Look.Other(AppLook.Clean));
-        Assert.Equal(AppLook.Clean, Look.Other(AppLook.Timeline));
+        Assert.Equal(AppLook.Polished, Look.Next(AppLook.Clean));
+        Assert.Equal(AppLook.Timeline, Look.Next(AppLook.Polished));
+        Assert.Equal(AppLook.Clean, Look.Next(AppLook.Timeline));
     }
 
     [Theory]
     [InlineData("Cards", AppLook.Clean)] // no longer exists
+    [InlineData("0", AppLook.Clean)]
+    [InlineData("Polished", AppLook.Polished)]
     [InlineData("Timeline", AppLook.Timeline)]
     public void A_removed_look_does_not_reset_the_settings(string saved, AppLook expected)
     {
@@ -50,7 +53,7 @@ public class LookTests
     [InlineData(false)]
     public void Text_stays_readable_on_the_highlighted_row(bool dark)
     {
-        foreach (var color in new[] { "#34D399", "#1FB8E9", "#FFEC00", "#4A3388", "#E8610C", "#00FF00", "#0040FF", "#FF00FF", "#000000", "#FFFFFF" })
+        foreach (var color in new[] { "#34D399", "#1FB8E9", "#FFEC00", "#4A3388", "#E8610C", "#00FF00", "#0040FF", "#FF00FF", "#000000", "#FFFFFF" }.Concat(Palette.Ready.Select(r => r.Color)))
         {
             var palette = Palette.Of(color);
             var sheet = Theme.Parse(dark ? "#2A2A2E" : "#FFFFFF");
@@ -61,6 +64,29 @@ public class LookTests
             }
         }
     }
+
+    private static string Styled(ClipItem item, string query = "") => string.Concat(new ClipRow(item, query, stressName: true)
+        .MarkedPreview.StyledPieces().Select(p => (p.Strong ? $"*{p.Text}*" : p.Text) + (p.Marked ? "!" : "")));
+
+    [Theory]
+    [InlineData("https://github.com/a/github.com", "", "*github.com*/a/github.com")]
+    [InlineData("http://example.com/x", "", "http://*example.com*/x")] // not encrypted: worth seeing
+    [InlineData("https://bank.com@evil.com/", "", "bank.com@*evil.com*/")]
+    [InlineData("https://github.com/a", "http", "http!s://*github.com*/a")]
+    [InlineData("https://github.com/a", "hub.com/a", "*git**hub.com*!/a!")]
+    [InlineData("just some text", "some", "just some! text")]
+    public void The_website_of_a_link_stands_out(string text, string query, string expected) =>
+        Assert.Equal(expected, Styled(ClipItem.FromText(text), query));
+
+    [Theory]
+    [InlineData(@"C:\x\Travel plan.pdf", "*Travel plan*.pdf")]
+    [InlineData(@"C:\x\LICENSE", "*LICENSE*")]
+    [InlineData(@"C:\x\.gitignore", ".gitignore")]
+    public void The_name_of_a_file_stands_out(string path, string expected) => Assert.Equal(expected, Styled(ClipItem.FromFiles([path])));
+
+    [Fact]
+    public void Other_looks_show_a_link_as_it_is() =>
+        Assert.Equal("https://github.com/a", new ClipRow(ClipItem.FromText("https://github.com/a")).Preview);
 
     [Fact]
     public void Sizes_stay_within_their_limits()

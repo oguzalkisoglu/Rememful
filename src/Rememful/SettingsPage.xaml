@@ -20,6 +20,29 @@
             <Setter Property="Margin" Value="0,2,0,0" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>
+        <!-- A ready-made colour; the chosen one gets a ring. -->
+        <Style x:Key="ReadyColour" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Width="32" Height="32" Background="Transparent">
+                            <Ellipse x:Name="Ring" StrokeThickness="2" Stroke="Transparent" />
+                            <Ellipse Margin="5" Fill="{TemplateBinding Background}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- A piece of the colour wheel; the chosen one gets an outline. -->
         <Style TargetType="local:WheelCell">
             <Setter Property="Cursor" Value="Hand" />
@@ -158,6 +181,7 @@
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock Text="Colour theme" />
                 </DockPanel>
+                <StackPanel x:Name="ReadyColours" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0" />
                 <local:ColorWheel x:Name="Wheel" HorizontalAlignment="Center" Margin="0,12,0,4" />
             </StackPanel>
         </Border>

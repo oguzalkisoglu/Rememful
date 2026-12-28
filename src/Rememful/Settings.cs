@@ -119,7 +119,8 @@ public sealed class Settings
     private sealed class LookConverter : JsonConverter<AppLook>
     {
         public override AppLook Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
-            reader.TokenType == JsonTokenType.String && reader.GetString() == nameof(AppLook.Timeline) ? AppLook.Timeline : AppLook.Clean;
+            reader.TokenType == JsonTokenType.String && Enum.GetNames<AppLook>().Contains(reader.GetString())
+                ? Enum.Parse<AppLook>(reader.GetString()!) : AppLook.Clean;
         public override void Write(Utf8JsonWriter writer, AppLook look, JsonSerializerOptions options) => writer.WriteStringValue(look.ToString());
     }
 

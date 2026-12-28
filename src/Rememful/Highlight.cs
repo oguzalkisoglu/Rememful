@@ -5,8 +5,11 @@ using System.Windows.Documents;
 
 namespace Rememful;
 
-/// <summary>A text and the searched words to mark in it; an empty query marks nothing.</summary>
-public sealed record MarkedText(string Text, string Query)
+/// <summary>
+/// A text and the searched words to mark in it; an empty query marks nothing. With <paramref name="Strong"/>
+/// that part is written stronger, and the rest in grey.
+/// </summary>
+public sealed record MarkedText(string Text, string Query, (int Start, int Length)? Strong = null)
 {
     private const int MaxMatches = 500; // one letter in a long text would otherwise be thousands of pieces
 
@@ -42,6 +45,23 @@ public sealed record MarkedText(string Text, string Query)
         if (position < Text.Length) yield return (Text[position..], false);
     }
 
+    /// <summary>The same pieces, cut again where the strong part begins and ends.</summary>
+    public IEnumerable<(string Text, bool Marked, bool Strong)> StyledPieces()
+    {
+        int start = Strong?.Start ?? 0, end = start + (Strong?.Length ?? 0), position = 0;
+        foreach (var (text, marked) in Pieces())
+        {
+            int from = position, to = position + text.Length;
+            foreach (int cut in new[] { start, end, to })
+            {
+                if (cut <= from || cut > to) continue;
+                yield return (Text[from..cut], marked, from >= start && cut <= end);
+                from = cut;
+            }
+            position = to;
+        }
+    }
+
     /// <summary>Leaves out the beginning, so that the text starts shortly before <paramref name="index"/>.</summary>
     public static string StartingNear(string text, int index, int before)
     {
@@ -69,7 +89,7 @@ public static class Highlight
         // Never through block.Text: it does not notice changes to Inlines, so old pieces could stay.
         block.Inlines.Clear();
         if (content == null) return;
-        foreach (var (text, marked) in content.Pieces())
+        foreach (var (text, marked, strong) in content.StyledPieces())
         {
             var run = new Run(text);
             if (marked)
@@ -77,6 +97,8 @@ public static class Highlight
                 run.SetResourceReference(TextElement.BackgroundProperty, "AccentFillColorDefaultBrush");
                 run.SetResourceReference(TextElement.ForegroundProperty, "TextOnAccentFillColorPrimaryBrush");
             }
+            else if (content.Strong != null && !strong) run.SetResourceReference(TextElement.ForegroundProperty, "TextFillColorSecondaryBrush");
+            if (strong) run.FontWeight = FontWeights.SemiBold;
             block.Inlines.Add(run);
         }
     }
