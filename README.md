@@ -7,7 +7,7 @@
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
-![Alt+V opens the list over an e-mail, a search finds a word inside a screenshot, and a click pastes an address](docs/demo.gif)
+![Alt+V opens the list over a message, a picture gets larger under the mouse, a search finds a word inside it, and a right-click pastes an address with capitals](docs/demo.gif)
 
 ## Features
 
