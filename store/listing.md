@@ -29,10 +29,13 @@ What you can do:
 • Pin what you use often, or give it a name and type that name to find it
 • Pick several items and paste them together
 • Drag an item straight into another program
+• Paste a text in capitals, on one line or without extra spaces
 • Paste links without tracking parts such as utm_source
 • Show a link as a QR code and open it on your phone
-• Copy the text out of an image
-• Choose dark or light mode, your colour, font, size and one of two layouts
+• Paste the text out of an image
+• Choose dark or light mode, your colour, font, size and one of three looks
+
+A short tour shows you the best features when you start it for the first time.
 
 Rememful is free and open source.
 
@@ -46,10 +49,21 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Finds words inside screenshots and marks them
 - Pins and names for what you use often
 - Paste several items at once
+- Paste text in capitals, on one line or without extra spaces
+- Paste the text out of an image
 - Drag and drop into other programs
 - Links without tracking, and QR codes for your phone
 - Encrypted history that stays on your PC
-- Dark and light mode in the colour you like
+- Dark and light mode, three looks, in the colour you like
+
+### What's new in this version (for 1.7.0)
+
+• A short tour of the best features. Open it from the settings.
+• Paste a text in another form: right-click it and choose Paste as.
+• Paste the text of an image directly into your program.
+• A new look, Polished. Press F2 in the list to see all three.
+• Six ready-made colours next to the colour wheel.
+• Text on coloured buttons is easier to read.
 
 ### Search terms
 
@@ -57,7 +71,7 @@ clipboard manager, clipboard history, copy paste, screenshot search, snippets, O
 
 ### Screenshots
 
-The four pictures in `Screenshots`, in that order.
+The five pictures in `Screenshots`, in that order.
 
 ### Store logos
 
@@ -71,4 +85,4 @@ Rememful is a WPF desktop program. It needs full trust to notice clipboard chang
 
 ### Notes for certification
 
-After starting, Rememful runs in the notification area and shows no window. Copy some text, then press Alt+V to open the list, or click the elephant icon in the notification area. If another program already uses Alt+V, Rememful picks other keys and says which in a notification. Click an item to paste it. No account or sign-in is needed. To exit, right-click the icon and choose Exit.
+After the first start, Rememful shows a short tour, which can be skipped. From then on it runs in the notification area and shows no window until it is needed. Copy some text, then press Alt+V to open the list, or click the elephant icon in the notification area. If another program already uses Alt+V, Rememful picks other keys and says which in a notification. Click an item to paste it. No account or sign-in is needed. To exit, right-click the icon and choose Exit.
