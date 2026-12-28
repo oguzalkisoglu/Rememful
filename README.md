@@ -7,7 +7,7 @@
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
-![The list in two of its looks: Clean in dark mode, and Timeline in light mode](docs/screenshot.png)
+![Alt+V opens the list over an e-mail, a search finds a word inside a screenshot, and a click pastes an address](docs/demo.gif)
 
 ## Features
 
@@ -96,6 +96,8 @@ reads all images again. Text recognition makes mistakes, so in images a longer w
 letter or two.
 
 ### Settings
+
+![The list in two of its looks: Clean in dark mode, and Timeline in light mode](docs/screenshot.png)
 
 - **Look:** Clean; Polished, with icons on tiles and names that stand out; or Timeline, which groups your items by day.
 - **Colours:** dark mode, six ready-made colours, a wheel of neon colours, the opacity of the background, and blur behind it.
