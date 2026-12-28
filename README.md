@@ -4,6 +4,8 @@
 
 [![Downloads](https://img.shields.io/github/downloads/oguzalkisoglu/Rememful/RememfulApp-win-Setup.exe?label=downloads&color=05BC64)](https://github.com/oguzalkisoglu/Rememful/releases/latest)
 
+**[Get it from the Microsoft Store](https://apps.microsoft.com/detail/9PN6L24ZC5WH)**, free and open source.
+
 A clipboard history manager for Windows. It sits in the tray, remembers the text, images and
 files you copy, and lets you search them and paste them again.
 
@@ -29,14 +31,20 @@ files you copy, and lets you search them and paste them again.
 
 ## Install
 
+**[Get Rememful from the Microsoft Store](https://apps.microsoft.com/detail/9PN6L24ZC5WH)**, for 64-bit Windows 10 or 11.
+It is free, installs without warnings, and the Store keeps it up to date.
+
+### Without the Store
+
 Download `RememfulApp-win-Setup.exe` from the [latest release](https://github.com/oguzalkisoglu/Rememful/releases/latest)
-and run it. It needs 64-bit Windows 10 (1809) or 11, but no administrator rights.
+and run it. It needs 64-bit Windows 10 (1809) or 11, but no administrator rights. New versions appear here first.
+Install only one of the two.
 
 **"Windows protected your PC"?** The installer is not signed yet, so Windows does not know who made it. Click
 **More info**, then **Run anyway**. GitHub builds every release from the code you see here, and shows
 the checksum (SHA-256) of each file on the release page.
 
-New versions install themselves while you are not using the PC. You can turn that off in Settings.
+This one installs new versions by itself while you are not using the PC. You can turn that off in Settings.
 
 ## Use
 

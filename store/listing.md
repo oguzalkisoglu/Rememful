@@ -31,6 +31,7 @@ What you can do:
 • Drag an item straight into another program
 • Paste a text in capitals, on one line or without extra spaces, or edit it first
 • Paste links without tracking parts such as utm_source
+• Keep card numbers, IBANs and secret keys covered in the list, and hide any other text yourself
 • Show a link as a QR code and open it on your phone
 • Paste the text out of an image
 • Choose dark or light mode, your colour, font, size and one of three looks
@@ -52,6 +53,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Paste text in capitals, on one line or without extra spaces
 - Edit a text before pasting it
 - Paste the text out of an image
+- Card numbers, IBANs and secret keys are covered in the list
 - Drag and drop into other programs
 - Links without tracking, and QR codes for your phone
 - Encrypted history that stays on your PC
