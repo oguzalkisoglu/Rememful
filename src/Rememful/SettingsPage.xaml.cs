@@ -54,18 +54,12 @@ public partial class SettingsPage : UserControl
         foreach (int size in Settings.TextSizes) TextSizeBox.Items.Add(new ComboBoxItem { Content = size == 13 ? "13 (normal)" : $"{size}", Tag = size });
         foreach (int scale in Settings.Scales) ScaleBox.Items.Add(new ComboBoxItem { Content = scale == 100 ? "100 % (normal)" : $"{scale} %", Tag = scale });
         foreach (var box in new[] { FontBox, TextSizeBox, ScaleBox }) box.SelectionChanged += (_, _) => ChangeText();
-        foreach (var name in Backdrop.Names.Prepend(""))
+        BackdropBox.SelectionChanged += (_, _) =>
         {
-            string label = name.Length == 0 ? "See-through" : name;
-            var choice = new RadioButton { Style = (Style)Resources["Backdrop"], GroupName = "Backdrop", Content = label, Tag = name };
-            System.Windows.Automation.AutomationProperties.SetName(choice, label);
-            choice.Checked += (_, _) =>
-            {
-                GlassLines.IsEnabled = name.Length == 0;
-                if (!_loading) BackgroundChanged?.Invoke(name);
-            };
-            Backdrops.Children.Add(choice);
-        }
+            if (BackdropBox.SelectedValue is not string name) return;
+            GlassLines.IsEnabled = name.Length == 0;
+            if (!_loading && name != _settings.Background) BackgroundChanged?.Invoke(name);
+        };
         OpacitySlider.Minimum = Settings.MinOpacity;
         OpacitySlider.ValueChanged += (_, _) => ChangeGlass();
         BlurSwitch.Checked += (_, _) => ChangeGlass();
@@ -99,8 +93,9 @@ public partial class SettingsPage : UserControl
     /// <summary>The pictures are deeper in dark mode, and so are the samples of them.</summary>
     private void ShowBackdrops()
     {
-        foreach (RadioButton choice in Backdrops.Children)
-            if (choice.Tag is string { Length: > 0 } name) choice.Background = Backdrop.Brush(name, Theme.Dark);
+        BackdropBox.ItemsSource = Backdrop.Names.Select(n => new BackdropChoice(n, n, Backdrop.Brush(n, Theme.Dark, sample: true)))
+            .Prepend(new BackdropChoice("", "See-through", null)).ToList();
+        BackdropBox.SelectedValue = _settings.Background;
     }
 
     private bool _showingColour;
@@ -128,7 +123,6 @@ public partial class SettingsPage : UserControl
         (OpacitySlider.Value, BlurSwitch.IsChecked) = (settings.Opacity, settings.BlurBehind);
         ShowOpacity();
         ShowBackdrops();
-        foreach (RadioButton choice in Backdrops.Children) choice.IsChecked = (string)choice.Tag == settings.Background;
         Choose(FontBox, settings.Font);
         Choose(TextSizeBox, settings.TextSize);
         Choose(ScaleBox, settings.Scale);
@@ -234,4 +228,10 @@ public partial class SettingsPage : UserControl
         ErrorText.Text = message;
         ErrorText.Visibility = Visibility.Visible;
     }
+}
+
+/// <summary>A line in the list of backgrounds.</summary>
+public sealed record BackdropChoice(string Name, string Label, System.Windows.Media.Brush? Sample)
+{
+    public override string ToString() => Label; // what a screen reader says
 }

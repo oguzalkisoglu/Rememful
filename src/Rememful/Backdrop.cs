@@ -11,19 +11,24 @@ namespace Rememful;
 public static class Backdrop
 {
     /// <summary>In the order of the settings.</summary>
-    public static readonly string[] Names = ["Daydream", "Aurora", "Sunset", "Ocean", "Meadow", "Orchid", "Pebble"];
+    public static readonly string[] Names = ["Daydream", "Prism", "Neon", "Candy", "Aurora", "Lagoon", "Ocean", "Dusk", "Orchid", "Rose", "Sunset",
+        "Citrus", "Meadow", "Sand", "Pebble"];
 
-    private const int Scale = 12;
-    private static readonly ConcurrentDictionary<(string, bool), BitmapSource> Made = [];
+    private const int Full = 12, Small = 2; // pixels for every dot
+    private static readonly ConcurrentDictionary<(string, bool, int), BitmapSource> Made = [];
 
     public static bool Exists(string name) => Names.Contains(name);
 
-    public static BitmapSource Picture(string name, bool dark) => Made.GetOrAdd((name, dark), _ => Blend(Dots(name), dark));
+    public static BitmapSource Picture(string name, bool dark, bool sample = false)
+    {
+        int scale = sample ? Small : Full;
+        return Made.GetOrAdd((name, dark, scale), _ => Blend(Dots(name), dark, scale));
+    }
 
     /// <summary>Fixed at the top, so the picture stays where it is when the window grows or shrinks with its items.</summary>
-    public static ImageBrush Brush(string name, bool dark)
+    public static ImageBrush Brush(string name, bool dark, bool sample = false)
     {
-        var brush = new ImageBrush(Picture(name, dark)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
+        var brush = new ImageBrush(Picture(name, dark, sample)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
         brush.Freeze();
         return brush;
     }
@@ -34,9 +39,9 @@ public static class Backdrop
         return new FormatConvertedBitmap(BitmapFrame.Create(file, BitmapCreateOptions.None, BitmapCacheOption.OnLoad), PixelFormats.Bgr24, null, 0);
     }
 
-    private static BitmapSource Blend(BitmapSource dots, bool dark)
+    private static BitmapSource Blend(BitmapSource dots, bool dark, int scale)
     {
-        int columns = dots.PixelWidth, rows = dots.PixelHeight, width = columns * Scale, height = rows * Scale;
+        int columns = dots.PixelWidth, rows = dots.PixelHeight, width = columns * scale, height = rows * scale;
         var from = new byte[columns * rows * 3];
         dots.CopyPixels(from, columns * 3, 0);
 
@@ -44,7 +49,7 @@ public static class Backdrop
         var wide = new double[width * rows * 3];
         for (int x = 0; x < width; x++)
         {
-            var (first, weights) = Curve(x);
+            var (first, weights) = Curve(x, scale);
             for (int y = 0; y < rows; y++)
                 for (int c = 0; c < 3; c++)
                     for (int k = 0; k < 4; k++)
@@ -55,7 +60,7 @@ public static class Backdrop
         var colour = new double[3];
         for (int y = 0; y < height; y++)
         {
-            var (first, weights) = Curve(y);
+            var (first, weights) = Curve(y, scale);
             for (int x = 0; x < width; x++)
             {
                 for (int c = 0; c < 3; c++)
@@ -77,9 +82,9 @@ public static class Backdrop
     }
 
     /// <summary>The first of the four dots that a point lies between, and how much each of them counts (a cubic B-spline).</summary>
-    private static (int First, double[] Weights) Curve(int position)
+    private static (int First, double[] Weights) Curve(int position, int scale)
     {
-        double at = (position + 0.5) / Scale - 0.5, dot = Math.Floor(at), t = at - dot;
+        double at = (position + 0.5) / scale - 0.5, dot = Math.Floor(at), t = at - dot;
         return ((int)dot - 1,
             [(1 - t) * (1 - t) * (1 - t) / 6, (3 * t * t * t - 6 * t * t + 4) / 6, (-3 * t * t * t + 3 * t * t + 3 * t + 1) / 6, t * t * t / 6]);
     }

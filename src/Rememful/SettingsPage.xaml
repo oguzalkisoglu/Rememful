@@ -43,43 +43,26 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- A background with its name; the chosen one gets a ring. -->
-        <Style x:Key="Backdrop" TargetType="RadioButton">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <StackPanel Background="Transparent" Margin="0,0,0,8">
-                            <Border x:Name="Ring" CornerRadius="9" BorderThickness="2" BorderBrush="Transparent" Padding="2" Margin="1,0">
-                                <Border Height="46" CornerRadius="6" Background="{TemplateBinding Background}">
-                                    <!-- Two sheets, one seen through the other: only for the background that has no picture. -->
-                                    <Grid x:Name="Sheets" Visibility="Collapsed" Width="34" Height="26">
-                                        <Border Width="22" Height="17" CornerRadius="3" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                Background="{DynamicResource AccentFillColorDefaultBrush}" />
-                                        <Border Width="22" Height="17" CornerRadius="3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                                Background="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.4" />
-                                    </Grid>
-                                </Border>
-                            </Border>
-                            <TextBlock Text="{TemplateBinding Content}" FontSize="11" LineHeight="15" Margin="0,2,0,0" HorizontalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        </StackPanel>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="Tag" Value="">
-                                <Setter TargetName="Sheets" Property="Visibility" Value="Visible" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!-- A background: a sample of it and its name. -->
+        <DataTemplate x:Key="Backdrop" DataType="{x:Type local:BackdropChoice}">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="44" Height="22" CornerRadius="5" Background="{Binding Sample}">
+                    <!-- Two sheets, one seen through the other: only for the background that has no picture. -->
+                    <Grid x:Name="Sheets" Visibility="Collapsed" Width="24" Height="18">
+                        <Border Width="16" Height="12" CornerRadius="3" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Background="{DynamicResource AccentFillColorDefaultBrush}" />
+                        <Border Width="16" Height="12" CornerRadius="3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Background="{DynamicResource TextFillColorSecondaryBrush}" Opacity="0.4" />
+                    </Grid>
+                </Border>
+                <TextBlock Text="{Binding Label}" Margin="10,0,0,0" VerticalAlignment="Center" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Name}" Value="">
+                    <Setter TargetName="Sheets" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
         <!-- A piece of the colour wheel; the chosen one gets an outline. -->
         <Style TargetType="local:WheelCell">
             <Setter Property="Cursor" Value="Hand" />
@@ -190,30 +173,30 @@
 
         <Border Style="{StaticResource Card}">
             <StackPanel>
-                <TextBlock Text="Background" />
-                <UniformGrid x:Name="Backdrops" Columns="4" Margin="-3,8,-3,0" />
-            </StackPanel>
-        </Border>
-
-        <Border Style="{StaticResource Card}">
-            <StackPanel x:Name="GlassLines">
-                <StackPanel.Style>
-                    <Style TargetType="StackPanel">
-                        <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger></Style.Triggers>
-                    </Style>
-                </StackPanel.Style>
                 <DockPanel>
-                    <TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Text="Background opacity" />
+                    <ComboBox x:Name="BackdropBox" DockPanel.Dock="Right" Width="190" Height="34" MaxDropDownHeight="420" TextBlock.LineHeight="Auto"
+                              ItemTemplate="{StaticResource Backdrop}" SelectedValuePath="Name" TextSearch.TextPath="Label" />
+                    <Label Content="Back_ground" Target="{Binding ElementName=BackdropBox}" Padding="0" VerticalAlignment="Center" />
                 </DockPanel>
-                <TextBlock Style="{StaticResource Hint}" Text="For See-through. Text and images stay solid." />
-                <Slider x:Name="OpacitySlider" Maximum="100" SmallChange="1" LargeChange="10" Margin="0,8,0,0"
-                        IsMoveToPointEnabled="True" AutomationProperties.Name="Background opacity" />
-                <DockPanel x:Name="BlurLine" Margin="0,10,0,0">
-                    <CheckBox x:Name="BlurSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
-                              VerticalAlignment="Center" AutomationProperties.Name="Blur what is behind" />
-                    <Label Content="_Blur what is behind" Target="{Binding ElementName=BlurSwitch}" Padding="0" VerticalAlignment="Center" />
-                </DockPanel>
+                <StackPanel x:Name="GlassLines" Margin="0,12,0,0">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger></Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <DockPanel>
+                        <TextBlock x:Name="OpacityText" DockPanel.Dock="Right" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Text="Background opacity" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Text="For See-through. Text and images stay solid." />
+                    <Slider x:Name="OpacitySlider" Maximum="100" SmallChange="1" LargeChange="10" Margin="0,8,0,0"
+                            IsMoveToPointEnabled="True" AutomationProperties.Name="Background opacity" />
+                    <DockPanel x:Name="BlurLine" Margin="0,10,0,0">
+                        <CheckBox x:Name="BlurSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  VerticalAlignment="Center" AutomationProperties.Name="Blur what is behind" />
+                        <Label Content="_Blur what is behind" Target="{Binding ElementName=BlurSwitch}" Padding="0" VerticalAlignment="Center" />
+                    </DockPanel>
+                </StackPanel>
             </StackPanel>
         </Border>
 

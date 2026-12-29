@@ -311,14 +311,14 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.LookChosen += Count;
         _list.ShowSettings(true);
         _list.UpdateLayout();
-        var choices = ((Panel)settings.FindName("Backdrops")).Children.Cast<RadioButton>().ToList();
+        var box = (ComboBox)settings.FindName("BackdropBox");
         var opacity = (UIElement)settings.FindName("GlassLines");
-        Check.That(choices.Count == Backdrop.Names.Length + 1 && choices[0].IsChecked == true && chosen == 0, "the settings offer every background, see-through at first");
-        foreach (var choice in choices.Skip(1))
+        Check.That(box.Items.Count == Backdrop.Names.Length + 1 && box.SelectedIndex == 0 && chosen == 0, "the settings offer every background, see-through at first");
+        foreach (var name in Backdrop.Names)
         {
-            choice.IsChecked = true;
-            Check.That(_list.Background is ImageBrush { ImageSource: var picture } && picture == Backdrop.Picture((string)choice.Tag, Theme.Dark),
-                $"{choice.Tag} is behind the list at once");
+            box.SelectedIndex++;
+            Check.That(_list.Background is ImageBrush { ImageSource: var picture } && picture == Backdrop.Picture(name, Theme.Dark),
+                $"{name} is behind the list at once");
         }
         Check.That(chosen == Backdrop.Names.Length && !opacity.IsEnabled, "each choice is saved, and the opacity rests");
         if (Process.GetProcessesByName("LogonUI").Length == 0)
@@ -331,7 +331,9 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         new System.Windows.Interop.WindowInteropHelper(next).EnsureHandle();
         Check.That(next.Background is ImageBrush, "the background is still there after a restart");
         next.Close();
-        choices[0].IsChecked = true;
+        settings.ChangeTheme(AppTheme.Dark, Palette.Default); // nobody listens here, so only the samples are made again
+        Check.That(box.SelectedIndex == Backdrop.Names.Length && chosen == Backdrop.Names.Length, "new samples after a change of the theme keep the choice");
+        box.SelectedIndex = 0;
         Check.That(_list.Background is SolidColorBrush && opacity.IsEnabled, "see-through brings the glass back");
         _list.ChangeGlass(100, true);
         _list.ShowSettings(false);
