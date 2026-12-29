@@ -90,6 +90,7 @@ public partial class PopupWindow : Window
         Tour.LookChanged += ChangeLook;
         Tour.Done += () => ShowTour(false);
         SettingsPage.GlassChanged += ChangeGlass;
+        SettingsPage.BackgroundChanged += ChangeBackground;
         SettingsPage.TextChanged += ChangeText;
         ApplyText();
         _saveGlass.Tick += (_, _) => { _saveGlass.Stop(); LookChosen?.Invoke(); };
@@ -218,11 +219,20 @@ public partial class PopupWindow : Window
         PlaceHighlightsSoon(animate: false);
     }
 
-    /// <summary>Returns whether the window is see-through now.</summary>
+    private bool HasPicture => _settings.Background.Length > 0 && !SystemParameters.HighContrast;
+
+    internal void ChangeBackground(string name)
+    {
+        _settings.Background = name;
+        ApplyLook();
+        LookChosen?.Invoke();
+    }
+
+    /// <summary>Returns whether there is more than one plain colour behind the list: a picture, or what is behind the window.</summary>
     private bool ApplyGlass()
     {
-        if (PresentationSource.FromVisual(this) is not HwndSource source) return false;
-        bool glass = _settings.Opacity < 100 && !SystemParameters.HighContrast;
+        if (new WindowInteropHelper(this).Handle is not (not 0 and var handle) || HwndSource.FromHwnd(handle) is not { } source) return false;
+        bool glass = _settings.Opacity < 100 && !SystemParameters.HighContrast && !HasPicture;
         bool wholeFrame = Native.SetGlass(source.Handle, glass, _settings.BlurBehind, Theme.Dark);
         // The glass reaches as far as the window's frame, so the frame has to cover everything.
         WindowChrome.SetWindowChrome(this, new WindowChrome
@@ -233,8 +243,8 @@ public partial class PopupWindow : Window
         if (!wholeFrame) Native.ShrinkFrame(source.Handle);
         source.CompositionTarget!.BackgroundColor = glass ? Colors.Transparent : Colors.Black;
         ColourBackground(glass);
-        ListArea.OpacityMask = glass ? _softEdges : null;
-        return glass;
+        ListArea.OpacityMask = glass || HasPicture ? _softEdges : null;
+        return glass || HasPicture;
     }
 
     // On glass there is no colour to fade into, so the list itself fades. (On a solid background that would only make its text less sharp.)
@@ -259,7 +269,8 @@ public partial class PopupWindow : Window
     private void ColourBackground(bool glass)
     {
         const string solid = "SolidBackgroundFillColorBaseBrush";
-        if (glass && FindResource(solid) is SolidColorBrush { Color: var c })
+        if (HasPicture) Background = Backdrop.Brush(_settings.Background, Theme.Dark);
+        else if (glass && FindResource(solid) is SolidColorBrush { Color: var c })
         {
             // Light glass is tinted a little with the colour, or it turns to plain grey over something dark.
             if (!Theme.Dark) c = Theme.Mix(c, Palette.Of(_settings.Color).Picked, 0.08);

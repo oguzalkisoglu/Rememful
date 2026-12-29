@@ -61,6 +61,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await FontsAsync();
         await SizesAsync();
         await GlassAsync();
+        await BackgroundsAsync();
         await PreviewAsync();
         await PreviewAlwaysClosesAsync();
         ColourWheel();
@@ -300,6 +301,41 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(Settings.MinOpacity, ((SolidColorBrush)_list.Background).Color.A * 100 / 255 + 1, "the slider cannot make the window invisible");
         _list.ShowSettings(false);
         _list.ChangeGlass(100, true);
+    }
+
+    private async Task BackgroundsAsync()
+    {
+        var settings = _list.SettingsPage;
+        int chosen = 0;
+        void Count() => chosen++;
+        _list.LookChosen += Count;
+        _list.ShowSettings(true);
+        _list.UpdateLayout();
+        var choices = ((Panel)settings.FindName("Backdrops")).Children.Cast<RadioButton>().ToList();
+        var opacity = (UIElement)settings.FindName("GlassLines");
+        Check.That(choices.Count == Backdrop.Names.Length + 1 && choices[0].IsChecked == true && chosen == 0, "the settings offer every background, see-through at first");
+        foreach (var choice in choices.Skip(1))
+        {
+            choice.IsChecked = true;
+            Check.That(_list.Background is ImageBrush { ImageSource: var picture } && picture == Backdrop.Picture((string)choice.Tag, Theme.Dark),
+                $"{choice.Tag} is behind the list at once");
+        }
+        Check.That(chosen == Backdrop.Names.Length && !opacity.IsEnabled, "each choice is saved, and the opacity rests");
+        if (Process.GetProcessesByName("LogonUI").Length == 0)
+        {
+            _list.ChangeGlass(30, true);
+            await Task.Delay(300);
+            Check.Same(1, Screen.Surface(_list, 8, 8).Backdrop, "nothing shines through a picture");
+        }
+        var next = new PopupWindow(_store, new Settings { Background = "Daydream" });
+        new System.Windows.Interop.WindowInteropHelper(next).EnsureHandle();
+        Check.That(next.Background is ImageBrush, "the background is still there after a restart");
+        next.Close();
+        choices[0].IsChecked = true;
+        Check.That(_list.Background is SolidColorBrush && opacity.IsEnabled, "see-through brings the glass back");
+        _list.ChangeGlass(100, true);
+        _list.ShowSettings(false);
+        _list.LookChosen -= Count;
     }
 
     private async Task LooksAsync()

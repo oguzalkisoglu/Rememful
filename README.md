@@ -118,6 +118,7 @@ letter or two.
 
 - **Look:** Clean; Polished, with icons on tiles and names that stand out; or Timeline, which groups your items by day.
 - **Colours:** dark mode, six ready-made colours, a wheel of neon colours, the opacity of the background, and blur behind it.
+- **Background:** see-through, or one of seven soft colour pictures. Dark mode shows a deep version of each.
 - **Text:** font, text size, and the size of the whole window.
 - **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
 - **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
@@ -172,8 +173,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.9.1
-    git push origin main v1.9.1
+    git tag v1.10.2
+    git push origin main v1.10.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

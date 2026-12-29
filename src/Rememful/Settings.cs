@@ -30,6 +30,9 @@ public sealed class Settings
     public const int MinOpacity = 30;
     /// <summary>Frosted glass instead of clear glass, when the background is see-through.</summary>
     public bool BlurBehind { get; set; } = true;
+    /// <summary>One of <see cref="Backdrop.Names"/>, or empty for a see-through or plain background.</summary>
+    public string Background { get => _background; set => _background = value != null && Backdrop.Exists(value) ? value : ""; }
+    private string _background = "";
     public AppLook Look { get; set; } = AppLook.Clean;
     /// <summary>A font name, or empty for the one Windows uses.</summary>
     public string Font { get => _font; set => _font = value ?? ""; }

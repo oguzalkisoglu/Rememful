@@ -34,7 +34,7 @@ What you can do:
 • Keep card numbers, IBANs and secret keys covered in the list, and hide any other text yourself
 • Show a link as a QR code and open it on your phone
 • Paste the text out of an image
-• Choose dark or light mode, your colour, font, size and one of three looks
+• Choose dark or light mode, your colour, background, font, size and one of three looks
 
 A short tour shows you the best features when you start it for the first time.
 
@@ -59,8 +59,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Encrypted history that stays on your PC
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.9.0)
+### What's new in this version (for 1.10.1)
 
+• Seven soft colour backgrounds to choose from in the settings.
 • Card numbers, IBANs and secret keys are covered in the list, and still pasted in full. Hide any other text yourself with a right-click.
 • A short tour of the best features. Open it from the settings.
 • Paste a text in another form: right-click it and choose Paste as.
