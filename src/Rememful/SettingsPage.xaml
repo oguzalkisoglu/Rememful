@@ -132,8 +132,13 @@
             </Setter>
         </Style>
     </UserControl.Resources>
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Margin="16,14,16,16">
+    <StackPanel Margin="16,14,16,8">
         <Border Style="{StaticResource Card}">
             <DockPanel>
                 <Button x:Name="HotkeyButton" DockPanel.Dock="Right" MinWidth="170" VerticalAlignment="Center"
@@ -286,9 +291,15 @@
             </DockPanel>
         </Border>
 
-        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"
+    </StackPanel>
+    </ScrollViewer>
+
+    <!-- Always in sight, however far the settings are scrolled. -->
+    <Border x:Name="SaveBar" Grid.Row="1" Padding="16,10,16,14" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+    <StackPanel>
+        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"
                    Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
-        <DockPanel Margin="0,12,0,0">
+        <DockPanel>
         <TextBlock x:Name="VersionText" Style="{StaticResource Hint}" VerticalAlignment="Center" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Save" IsDefault="True" MinWidth="96" Click="OnSave"
@@ -297,5 +308,6 @@
         </StackPanel>
         </DockPanel>
     </StackPanel>
-    </ScrollViewer>
+    </Border>
+    </Grid>
 </UserControl>

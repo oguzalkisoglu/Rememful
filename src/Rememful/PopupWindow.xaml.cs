@@ -84,6 +84,13 @@ public partial class PopupWindow : Window
         IsVisibleChanged += (_, _) => { StopHover(animate: false); Qr.Close(); };
         PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
         PreviewMouseDown += (_, _) => StopScrolling();
+        PreviewMouseUp += (_, e) =>
+        {
+            // The back button of the mouse. An open list of choices has captured the mouse and only closes.
+            if (e.ChangedButton != MouseButton.XButton1 || !SettingsOpen || SettingsPage.IsRecordingHotkey || Mouse.Captured != null) return;
+            SettingsPage.Save();
+            e.Handled = true;
+        };
         SettingsPage.Done += () => ShowSettings(false);
         SettingsPage.LookChanged += ChangeLook;
         SettingsPage.TourWanted += () => ShowTour(true);

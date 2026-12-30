@@ -63,6 +63,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await GlassAsync();
         await BackgroundsAsync();
         await KindColoursAsync();
+        BackButtonOfTheMouseSaves();
         ChoosesWhenUnusedItemsGo();
         await PreviewAsync();
         await PreviewAlwaysClosesAsync();
@@ -360,6 +361,34 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.ChangeGlass(100, true);
         _list.ShowSettings(false);
         _list.LookChosen -= Count;
+    }
+
+    private void BackButtonOfTheMouseSaves()
+    {
+        var page = _list.SettingsPage;
+        int saved = 0;
+        void Count() => saved++;
+        page.Saved += Count;
+        var number = (TextBox)page.FindName("MaxItemsBox");
+        bool Open() => page.Visibility == Visibility.Visible;
+        void Press(MouseButton button) => page.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, button) { RoutedEvent = UIElement.PreviewMouseUpEvent });
+        _list.ShowSettings(true);
+        _list.UpdateLayout();
+        var (bar, scroller) = ((FrameworkElement)page.FindName("SaveBar"), Inside(page).OfType<ScrollViewer>().First());
+        double bottom = bar.TranslatePoint(new Point(0, bar.ActualHeight), page).Y;
+        Check.That(scroller.ScrollableHeight > 0 && scroller.VerticalOffset == 0 && Math.Abs(bottom - page.ActualHeight) < 1, "Save is in sight without scrolling");
+        string before = number.Text;
+        Press(MouseButton.XButton2);
+        Check.That(Open() && saved == 0, "the forward button of the mouse does nothing");
+        number.Text = "3";
+        Press(MouseButton.XButton1);
+        Check.That(Open() && saved == 0, "going back with a wrong number stays in the settings and says why");
+        number.Text = before;
+        Press(MouseButton.XButton1);
+        Check.That(!Open() && saved == 1, "the back button of the mouse saves and shows the list");
+        Press(MouseButton.XButton1);
+        Check.That(_list.IsVisible && !Open() && saved == 1, "in the list it does nothing");
+        page.Saved -= Count;
     }
 
     private async Task KindColoursAsync()
@@ -662,7 +691,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await Task.Delay(40);
         Check.That(first > 0 && scroller.VerticalOffset > first, $"the list goes on when the mouse has left the window ({first:0}, {scroller.VerticalOffset:0})");
         mouse.Y -= 30;
-        await Task.Delay(400);
+        await Task.Delay(800); // it slows down softly
         double stopped = scroller.VerticalOffset;
         await Task.Delay(150);
         Check.That(Math.Abs(stopped - scroller.VerticalOffset) < 0.5 && stopped < scroller.ScrollableHeight, $"it stops when the mouse turns back ({stopped:0} of {scroller.ScrollableHeight:0})");
