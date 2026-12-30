@@ -33,6 +33,9 @@ public sealed class Settings
     /// <summary>One of <see cref="Backdrop.Names"/>, or empty for a see-through or plain background.</summary>
     public string Background { get => _background; set => _background = value != null && Backdrop.Exists(value) ? value : ""; }
     private string _background = "";
+    /// <summary>The name of one of <see cref="KindColours.All"/>.</summary>
+    public string KindColours { get => _kindColours; set => _kindColours = Rememful.KindColours.Of(value).Name; }
+    private string _kindColours = Rememful.KindColours.All[0].Name;
     public AppLook Look { get; set; } = AppLook.Clean;
     /// <summary>A font name, or empty for the one Windows uses.</summary>
     public string Font { get => _font; set => _font = value ?? ""; }

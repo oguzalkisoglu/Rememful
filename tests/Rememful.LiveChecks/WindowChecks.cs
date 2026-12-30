@@ -62,6 +62,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await SizesAsync();
         await GlassAsync();
         await BackgroundsAsync();
+        await KindColoursAsync();
         ChoosesWhenUnusedItemsGo();
         await PreviewAsync();
         await PreviewAlwaysClosesAsync();
@@ -359,6 +360,39 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.ChangeGlass(100, true);
         _list.ShowSettings(false);
         _list.LookChosen -= Count;
+    }
+
+    private async Task KindColoursAsync()
+    {
+        var list = (ListBox)_list.FindName("List");
+        _list.ChangeLook(AppLook.Polished);
+        await Task.Delay(600); // the opacity of the checks before is saved a moment later
+        int saved = 0;
+        void Count() => saved++;
+        _list.LookChosen += Count;
+        var box = (ComboBox)_list.SettingsPage.FindName("KindColoursBox");
+        _list.ShowSettings(true);
+        Check.That(box.Items.Count == KindColours.All.Length && box.SelectedIndex == 0 && saved == 0, "the settings offer every set of category colours");
+        foreach (var set in KindColours.All.Skip(1).Append(KindColours.All[0]))
+        {
+            box.SelectedItem = set;
+            _list.ShowSettings(false);
+            var tiles = new List<string>();
+            foreach (var item in new[] { _link, _image })
+            {
+                list.SelectedItem = list.Items.Cast<ClipRow>().First(r => r.Item == item);
+                await Task.Delay(60);
+                _list.UpdateLayout();
+                var tile = Inside((ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem)).OfType<Border>().First(b => b.Name == "ChosenTile");
+                if (tile.Opacity == 1) tiles.Add(((SolidColorBrush)tile.Background).Color.ToString());
+            }
+            Check.Same($"{set.Area(ContentKind.Link)} {set.Area(ContentKind.Image)}", string.Join(" ", tiles), $"a chosen link and image have their own colours ({set.Name})");
+            _list.ShowSettings(true);
+        }
+        Check.Same(KindColours.All.Length, saved, "each set is saved at once");
+        _list.ShowSettings(false);
+        _list.LookChosen -= Count;
+        _list.ChangeLook(AppLook.Clean);
     }
 
     private async Task LooksAsync()

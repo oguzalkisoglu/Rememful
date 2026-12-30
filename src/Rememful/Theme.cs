@@ -41,11 +41,12 @@ public sealed class Palette(Color picked)
     public Color Accent(bool dark) => Until(picked, towardsWhite: dark, c => Theme.Contrast(c, Background(dark)) >= (dark ? 2.2 : 1.12));
 
     /// <summary>White where that can be read, or else nearly black: darkening the colour for the sake of white text would make it dull.</summary>
-    public Color TextOnAccent(bool dark)
+    public Color TextOnAccent(bool dark) => TextOn(Accent(dark));
+
+    public static Color TextOn(Color area)
     {
-        var accent = Accent(dark);
-        if (Theme.Contrast(accent, Colors.White) >= 4.5) return Colors.White;
-        return Until(Theme.Mix(accent, Colors.Black, 0.85), towardsWhite: false, c => Theme.Contrast(accent, c) >= 4.5);
+        if (Theme.Contrast(area, Colors.White) >= 4.5) return Colors.White;
+        return Until(Theme.Mix(area, Colors.Black, 0.85), towardsWhite: false, c => Theme.Contrast(area, c) >= 4.5);
     }
 
     /// <summary>For small things such as icons and marks, which need more contrast than areas.</summary>
@@ -55,7 +56,7 @@ public sealed class Palette(Color picked)
     public Color Selection => Until(picked, towardsWhite: false, c => Theme.Contrast(c, Colors.White) >= 4.6);
 
     /// <summary>Darkens by brightness alone, so the colour stays pure; lightens by brightness first and only then towards white.</summary>
-    private static Color Until(Color color, bool towardsWhite, Func<Color, bool> good)
+    internal static Color Until(Color color, bool towardsWhite, Func<Color, bool> good)
     {
         var (hue, saturation, value) = ToHsv(color);
         while (!good(FromHsv(hue, saturation, value)))

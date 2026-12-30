@@ -284,7 +284,10 @@
                             <Border x:Name="Ring" CornerRadius="14" BorderBrush="{Binding KindBrush}" />
                             <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding KindBrush}" />
-                            <Border x:Name="ChosenTile" CornerRadius="{DynamicResource TileCorner}" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0" />
+                            <Border x:Name="ChosenTile" CornerRadius="{DynamicResource TileCorner}" Background="{Binding KindArea}" Opacity="0">
+                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{Binding KindInk}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
                             <!-- On the strong highlight of light mode the icon's own colour could vanish. -->
                             <TextBlock x:Name="Ink" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15" Opacity="0" Foreground="{DynamicResource Ink}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />

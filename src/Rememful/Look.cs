@@ -64,9 +64,9 @@ public sealed record Look
         Set("RailBrush", highContrast ? Of("TextFillColorPrimaryBrush") : new SolidColorBrush(Theme.Mix(under, dark ? Colors.White : Colors.Black, 0.15)));
         Set("TileOpacity", clean ? 0.0 : 1.0);
         Set("TileCorner", new CornerRadius(polished ? 8 : 14));
-        Set("TileChosen", polished ? 1.0 : 0.0); // the tile of the highlighted row gets the full colour
-        Set("InkOpacity", polished || (clean && !dark) ? 1.0 : 0.0); // the icons of Timeline are beside the highlight
-        Set("Ink", Of(polished ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush"));
+        Set("TileChosen", polished ? 1.0 : 0.0); // the tile of the highlighted row gets the full colour of its kind
+        Set("InkOpacity", clean && !dark ? 1.0 : 0.0); // the icons of Timeline are beside the highlight
+        Set("Ink", Of("TextFillColorPrimaryBrush"));
         Set("ImageCorner", new CornerRadius(polished ? 6 : 3));
         Set("TileRing", new Thickness(timeline ? 1.5 : 0));
 

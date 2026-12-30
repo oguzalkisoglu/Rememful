@@ -62,6 +62,38 @@ public class ThemeTests
                     AtLeast(dark ? 4.5 : 3, kind.Color(dark), p.Background(dark), $"{kind.Label} on {name}, dark={dark}");
     }
 
+    [Fact]
+    public void Every_set_of_kind_colours_is_readable_and_tells_the_kinds_apart()
+    {
+        var palettes = All();
+        foreach (var set in KindColours.All)
+        {
+            Assert.Equal(KindColours.Kinds.Length, KindColours.Kinds.Select(set.Area).Distinct().Count());
+            foreach (var kind in ContentKind.All)
+            {
+                AtLeast(4.5, Palette.TextOn(set.Area(kind)), set.Area(kind), $"{set.Name}: icon on the tile of {kind.Label}");
+                foreach (var (name, p) in palettes)
+                    foreach (bool dark in new[] { true, false })
+                        AtLeast(dark ? 4.5 : 3, set.Icon(kind, dark), p.Background(dark), $"{set.Name}: {kind.Label} on {name}, dark={dark}");
+            }
+            // Neighbours on the strip must differ clearly.
+            foreach (var (a, b) in KindColours.Kinds.Zip(KindColours.Kinds.Skip(1)))
+            {
+                Color x = set.Area(a), y = set.Area(b);
+                Assert.True(Math.Abs(x.R - y.R) + Math.Abs(x.G - y.G) + Math.Abs(x.B - y.B) >= 60, $"{set.Name}: {a.Label} and {b.Label} look alike");
+            }
+        }
+    }
+
+    [Fact]
+    public void An_unknown_set_of_kind_colours_gives_the_first_one()
+    {
+        Assert.Equal("Neon", new Settings().KindColours);
+        Assert.Equal("Neon", new Settings { KindColours = "Lava" }.KindColours);
+        Assert.Equal("Neon", new Settings { KindColours = null! }.KindColours);
+        Assert.Equal("Retro", new Settings { KindColours = "Retro" }.KindColours);
+    }
+
     private static void AtLeast(double minimum, Color a, Color b, string what)
     {
         double contrast = Theme.Contrast(a, b);

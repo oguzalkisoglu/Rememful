@@ -60,8 +60,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.13.0)
+### What's new in this version (for 1.14.0)
 
+• Category colours: eight sets to choose from in the settings, and the icon of the chosen item now keeps the colour of its category.
 • The details of an item say how many days ago you last used it.
 • Old items can delete themselves: choose after how many days without use. Pinned items always stay.
 • 33 soft colour backgrounds to choose from in the settings, from sky blue and forest green to honey, coffee and paper white.

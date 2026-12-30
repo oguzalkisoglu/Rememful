@@ -22,6 +22,8 @@ public partial class SettingsPage : UserControl
     public event Action<int, bool>? GlassChanged;
     /// <summary>One of <see cref="Backdrop.Names"/>, or empty.</summary>
     public event Action<string>? BackgroundChanged;
+    /// <summary>The name of one of <see cref="KindColours.All"/>.</summary>
+    public event Action<string>? KindColoursChanged;
     /// <summary>Font name (empty for the usual one), text size and scale in percent.</summary>
     public event Action<string, int, int>? TextChanged;
     public event Action? TourWanted;
@@ -62,6 +64,13 @@ public partial class SettingsPage : UserControl
             GlassLines.IsEnabled = name.Length == 0;
             if (!_loading && name != _settings.Background) BackgroundChanged?.Invoke(name);
         };
+        KindColoursBox.ItemsSource = KindColours.All;
+        KindColoursBox.SelectionChanged += (_, _) =>
+        {
+            if (KindColoursBox.SelectedItem is not KindColours set) return;
+            ShowKindColours(set);
+            if (!_loading && set.Name != _settings.KindColours) KindColoursChanged?.Invoke(set.Name);
+        };
         OpacitySlider.Minimum = Settings.MinOpacity;
         OpacitySlider.ValueChanged += (_, _) => ChangeGlass();
         BlurSwitch.Checked += (_, _) => ChangeGlass();
@@ -100,6 +109,24 @@ public partial class SettingsPage : UserControl
         BackdropBox.SelectedValue = _settings.Background;
     }
 
+    /// <summary>One strip of all colours, each with the icon of the kind it belongs to.</summary>
+    private void ShowKindColours(KindColours set)
+    {
+        KindStrip.Background = set.Strip;
+        KindIcons.Children.Clear();
+        foreach (var kind in KindColours.Kinds)
+            KindIcons.Children.Add(new Border
+            {
+                Background = Brushes.Transparent, ToolTip = kind.Label, // see-through, but the mouse finds it everywhere
+                Child = new TextBlock
+                {
+                    Text = kind.Glyph, FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 12,
+                    Foreground = new SolidColorBrush(Palette.TextOn(set.Area(kind))),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            });
+    }
+
     private bool _showingColour;
 
     /// <summary>Marks it on the wheel and among the ready-made ones, if it is there. This does not count as choosing.</summary>
@@ -125,6 +152,7 @@ public partial class SettingsPage : UserControl
         (OpacitySlider.Value, BlurSwitch.IsChecked) = (settings.Opacity, settings.BlurBehind);
         ShowOpacity();
         ShowBackdrops();
+        KindColoursBox.SelectedItem = KindColours.Of(settings.KindColours);
         Choose(FontBox, settings.Font);
         Choose(TextSizeBox, settings.TextSize);
         Choose(ScaleBox, settings.Scale);

@@ -73,6 +73,7 @@ public partial class PopupWindow : Window
         Qr = new QrCard(Root);
         Edge = new EdgeScroll(this, ListArea, () => Find<ScrollViewer>(List), SelectAtEdge);
         (_rowGlow, _filterGlow) = (new Glider(RowGlow), new Glider(FilterGlow));
+        KindColours.Current = KindColours.Of(settings.KindColours);
         ApplyLook();
         Theme.Applied += () =>
         {
@@ -91,6 +92,7 @@ public partial class PopupWindow : Window
         Tour.Done += () => ShowTour(false);
         SettingsPage.GlassChanged += ChangeGlass;
         SettingsPage.BackgroundChanged += ChangeBackground;
+        SettingsPage.KindColoursChanged += ChangeKindColours;
         SettingsPage.TextChanged += ChangeText;
         ApplyText();
         _saveGlass.Tick += (_, _) => { _saveGlass.Stop(); LookChosen?.Invoke(); };
@@ -106,6 +108,14 @@ public partial class PopupWindow : Window
         _thumbnails.Clear(); // the room for images differs
         Refresh();
         FitHeight();
+        LookChosen?.Invoke();
+    }
+
+    internal void ChangeKindColours(string name)
+    {
+        _settings.KindColours = name;
+        KindColours.Current = KindColours.Of(name);
+        Refresh();
         LookChosen?.Invoke();
     }
 
@@ -928,10 +938,13 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     public Visibility NameVisibility => item.Name != null && item.Kind != ClipKind.Image ? Visibility.Visible : Visibility.Collapsed;
     /// <summary>An image has no line of text for the name, so it lies on the picture.</summary>
     public Visibility NameOnImageVisibility => item.Name != null && item.Kind == ClipKind.Image ? Visibility.Visible : Visibility.Collapsed;
-    public Brush KindBrush => SystemParameters.HighContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(_kind.Color(Theme.Dark));
+    public Brush KindBrush => SystemParameters.HighContrast ? SystemColors.WindowTextBrush : new SolidColorBrush(KindColours.Current.Icon(_kind, Theme.Dark));
     /// <summary>A light tint of the same colour, behind the icon.</summary>
     public Brush KindBackground => SystemParameters.HighContrast ? Brushes.Transparent
-        : new SolidColorBrush(_kind.Color(Theme.Dark)) { Opacity = 0.16 };
+        : new SolidColorBrush(KindColours.Current.Icon(_kind, Theme.Dark)) { Opacity = 0.16 };
+    /// <summary>The full colour, behind the icon of the highlighted item, and the icon on it.</summary>
+    public Brush KindArea => SystemParameters.HighContrast ? SystemColors.HighlightBrush : new SolidColorBrush(KindColours.Current.Area(_kind));
+    public Brush KindInk => SystemParameters.HighContrast ? SystemColors.HighlightTextBrush : new SolidColorBrush(Palette.TextOn(KindColours.Current.Area(_kind)));
     /// <summary>The heading above it when the list is grouped by day.</summary>
     public string Day { get; } = item.NameRank(query) < 2 ? "By name" : Look.DayOf(item.LastUsedUtc.ToLocalTime(), DateTime.Now);
     public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";

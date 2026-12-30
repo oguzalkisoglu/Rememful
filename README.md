@@ -118,6 +118,7 @@ letter or two.
 
 - **Look:** Clean; Polished, with icons on tiles and names that stand out; or Timeline, which groups your items by day.
 - **Colours:** dark mode, six ready-made colours, a wheel of neon colours, the opacity of the background, and blur behind it.
+- **Category colours:** eight sets, so text, links, images and every other kind have their own clear colour.
 - **Background:** see-through, or one of 33 soft colour pictures. Dark mode shows a deep version of each.
 - **Text:** font, text size, and the size of the whole window.
 - **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
@@ -175,8 +176,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.13.1
-    git push origin main v1.13.1
+    git tag v1.14.1
+    git push origin main v1.14.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 
