@@ -62,19 +62,10 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 
 ### What's new in this version (for 1.14.1)
 
-• Category colours: eight sets to choose from in the settings, and the icon of the chosen item now keeps the colour of its category.
+• Category colours: choose one of eight sets. The icon of the chosen item now keeps the colour of its category.
+• 18 new backgrounds, 33 in all, from sky blue and forest green to honey, coffee and paper white.
 • In the settings, Save is always in sight, and the back button of your mouse saves and goes back.
 • The details of an item say how many days ago you last used it.
-• Old items can delete themselves: choose after how many days without use. Pinned items always stay.
-• 33 soft colour backgrounds to choose from in the settings, from sky blue and forest green to honey, coffee and paper white.
-• Card numbers, IBANs and secret keys are covered in the list, and still pasted in full. Hide any other text yourself with a right-click.
-• A short tour of the best features. Open it from the settings.
-• Paste a text in another form: right-click it and choose Paste as.
-• Change a text before pasting it: right-click it and choose Edit.
-• Paste the text of an image directly into your program.
-• A new look, Polished. Press F2 in the list to see all three.
-• Six ready-made colours next to the colour wheel.
-• Text on coloured buttons is easier to read.
 
 ### Search terms
 
