@@ -96,7 +96,7 @@ icon to pause recording, clear the history, or change settings.
 - Card numbers, IBANs and the secret keys of well-known services are covered, as in `•••• •••• •••• 1111`. The app cannot
   recognise a normal password: right-click it and choose **Hide content**, and give it a name to find it again. Pasting
   works as always. Images are not covered, and what is covered cannot be searched for.
-- Rest the mouse on an item to see its details: kind, size, program, time and folder.
+- Rest the mouse on an item to see its details: kind, size, program, folder and how many days ago you last used it.
 - Move the mouse past the top or bottom of the list to keep scrolling.
 - The bin at the top clears everything except pinned items. It asks first, because that cannot be undone.
 - Drag any edge or corner to resize the window. With few items it is only as high as it needs to be.
@@ -175,8 +175,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.12.1
-    git push origin main v1.12.1
+    git tag v1.12.2
+    git push origin main v1.12.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

@@ -32,6 +32,18 @@ public class UnusedItemsTests
     }
 
     [Theory]
+    [InlineData(0.5, "12 h ago (", "t")]
+    [InlineData(1.1, "1 day ago (", "g")]
+    [InlineData(29.9, "29 days ago (", "g")] // not 30 yet, so it is not deleted either
+    [InlineData(30.1, "30 days ago (", "g")]
+    public void The_details_say_how_many_days_an_item_was_not_used(double daysAgo, string start, string format)
+    {
+        var item = ClipItem.FromText("text");
+        item.LastUsedUtc = DateTime.UtcNow.AddDays(-daysAgo);
+        Assert.Equal(start + item.LastUsedUtc.ToLocalTime().ToString(format) + ")", new ClipRow(item).Details.Single(d => d.Name == "Last used").Value);
+    }
+
+    [Theory]
     [InlineData(null, 30)] // just installed
     [InlineData("""{ "MaxItems": 50 }""", 0)] // an update must not delete anything by surprise
     [InlineData("""{ "UnusedDays": 7 }""", 7)]

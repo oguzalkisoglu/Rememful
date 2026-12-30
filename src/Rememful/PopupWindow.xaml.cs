@@ -1022,8 +1022,9 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
             if (Link != null) yield return ("Click", "the text to open it, beside the text to copy it");
             if (item.SourceApp != null) yield return ("From", item.SourceApp);
             var used = item.LastUsedUtc.ToLocalTime();
-            string age = Age(DateTime.UtcNow - item.LastUsedUtc), date = used.ToString("d");
-            yield return ("Last used", age == date ? used.ToString("g") : $"{age} ({used:t})");
+            var age = DateTime.UtcNow - item.LastUsedUtc;
+            int days = (int)age.TotalDays; // full days, as for deleting unused items
+            yield return ("Last used", days == 0 ? $"{Age(age)} ({used:t})" : $"{days:N0} day{(days == 1 ? "" : "s")} ago ({used:g})");
             if (item.Files.Count == 0) yield break;
             const int most = 4;
             string more = item.Files.Count > most ? $"\nand {item.Files.Count - most} more" : "";
