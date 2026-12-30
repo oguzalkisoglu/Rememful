@@ -36,6 +36,7 @@ text you hide yourself. This is against curious eyes, not against programs: the 
 **How to delete it.**
 - One item: Delete. It is removed from the disk right away; Undo works from memory for a few seconds.
 - Everything except pinned items: the bin at the top of the list, or "Clear all" in the tray menu.
+- Automatically: "Delete unused items after" in Settings removes what you have not copied or pasted for that long, except pinned items.
 - Everything saved on disk: turn off "Keep history after a restart" in Settings.
 - Uninstalling keeps your history, in case you reinstall. To remove that too, delete the folder above. If the
   Microsoft Store version made its own folder, Windows deletes that when you uninstall it.

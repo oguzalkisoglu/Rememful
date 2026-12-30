@@ -218,6 +218,7 @@
         </Border>
 
         <Border Style="{StaticResource Card}">
+            <StackPanel>
             <DockPanel>
                 <TextBox x:Name="MaxItemsBox" DockPanel.Dock="Right" Width="170" VerticalAlignment="Center" />
                 <StackPanel Margin="0,0,12,0">
@@ -225,6 +226,14 @@
                     <TextBlock Style="{StaticResource Hint}" Text="10 to 5000, plus pinned items" />
                 </StackPanel>
             </DockPanel>
+            <DockPanel Margin="0,12,0,0">
+                <ComboBox x:Name="UnusedBox" DockPanel.Dock="Right" Width="170" Height="32" VerticalAlignment="Center" TextBlock.LineHeight="Auto" />
+                <StackPanel Margin="0,0,12,0">
+                    <Label Content="Delete unused _items after" Target="{Binding ElementName=UnusedBox}" Padding="0" />
+                    <TextBlock Style="{StaticResource Hint}" Text="Pinned and named items always stay" />
+                </StackPanel>
+            </DockPanel>
+            </StackPanel>
         </Border>
 
         <Border Style="{StaticResource Card}">

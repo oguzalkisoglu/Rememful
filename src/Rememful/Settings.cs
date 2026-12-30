@@ -50,6 +50,10 @@ public sealed class Settings
         ? Scales.FirstOrDefault(s => s > scale, Scales[^1]) : Scales.LastOrDefault(s => s < scale, Scales[0]);
 
     public int MaxItems { get; set; } = 300;
+    /// <summary>Items that were not copied or pasted for so many days are deleted, unless pinned. 0 keeps them.</summary>
+    public int UnusedDays { get => _unusedDays; set => _unusedDays = Math.Clamp(value, 0, 3650); }
+    private int _unusedDays;
+    public static readonly int[] UnusedChoices = [0, 1, 7, 30, 90, 365];
     public bool KeepAfterRestart { get; set; } = true;
     /// <summary>Leave out <see cref="Tracking"/> when a link is used. The history keeps it as it was copied.</summary>
     public bool CleanLinks { get; set; } = true;
@@ -145,7 +149,7 @@ public sealed class Settings
             s.TourSeen ??= true;
             return s;
         }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new() { TourSeen = false }; }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return new() { TourSeen = false, UnusedDays = 30 }; } // an update must not start deleting what somebody has
         catch (JsonException)
         {
             File.Move(PathIn(dataDir), PathIn(dataDir) + ".bad", overwrite: true);

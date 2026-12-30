@@ -57,10 +57,12 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Drag and drop into other programs
 - Links without tracking, and QR codes for your phone
 - Encrypted history that stays on your PC
+- Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.11.0)
+### What's new in this version (for 1.12.0)
 
+• Old items can delete themselves: choose after how many days without use. Pinned items always stay.
 • 15 soft colour backgrounds to choose from in the settings.
 • Card numbers, IBANs and secret keys are covered in the list, and still pasted in full. Hide any other text yourself with a right-click.
 • A short tour of the best features. Open it from the settings.

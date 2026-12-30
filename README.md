@@ -121,6 +121,8 @@ letter or two.
 - **Background:** see-through, or one of 15 soft colour pictures. Dark mode shows a deep version of each.
 - **Text:** font, text size, and the size of the whole window.
 - **Number of items to keep:** 300 at first, from 10 to 5000. Pinned items do not count.
+- **Delete unused items after:** 1, 7, 30 or 90 days, a year, or never. Copying or pasting an item starts its time again.
+  Pinned and named items always stay. New installations start with 30 days.
 - **Never record from these programs:** KeePass, KeePassXC, 1Password and Bitwarden are on the list from the start.
 - **Keep history after a restart:** on at first, and encrypted for your Windows account.
 - **Remove tracking from links:** on at first. Turn it off to paste links exactly as you copied them.
@@ -173,8 +175,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.11.1
-    git push origin main v1.11.1
+    git tag v1.12.1
+    git push origin main v1.12.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

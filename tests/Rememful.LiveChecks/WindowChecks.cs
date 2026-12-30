@@ -62,6 +62,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await SizesAsync();
         await GlassAsync();
         await BackgroundsAsync();
+        ChoosesWhenUnusedItemsGo();
         await PreviewAsync();
         await PreviewAlwaysClosesAsync();
         ColourWheel();
@@ -301,6 +302,26 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(Settings.MinOpacity, ((SolidColorBrush)_list.Background).Color.A * 100 / 255 + 1, "the slider cannot make the window invisible");
         _list.ShowSettings(false);
         _list.ChangeGlass(100, true);
+    }
+
+    private void ChoosesWhenUnusedItemsGo()
+    {
+        var page = _list.SettingsPage;
+        var (settings, saved) = (new Settings(), 0);
+        void Count() => saved++;
+        page.Saved += Count;
+        page.Load(settings);
+        var box = (ComboBox)page.FindName("UnusedBox");
+        Check.Same("Never", ((ComboBoxItem)box.SelectedItem).Content, "who has no choice saved keeps everything");
+        box.SelectedIndex = 3;
+        Check.Same(0, settings.UnusedDays, "nothing is deleted before Save");
+        page.Save();
+        Check.That(saved == 1 && settings.UnusedDays == 30, "30 days are saved");
+        settings.UnusedDays = 45; // typed into the file by hand
+        page.Load(settings);
+        page.Save();
+        Check.Same(45, settings.UnusedDays, "another number in the file survives Save");
+        page.Saved -= Count;
     }
 
     private async Task BackgroundsAsync()

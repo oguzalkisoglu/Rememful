@@ -53,6 +53,8 @@ public partial class SettingsPage : UserControl
         }
         foreach (int size in Settings.TextSizes) TextSizeBox.Items.Add(new ComboBoxItem { Content = size == 13 ? "13 (normal)" : $"{size}", Tag = size });
         foreach (int scale in Settings.Scales) ScaleBox.Items.Add(new ComboBoxItem { Content = scale == 100 ? "100 % (normal)" : $"{scale} %", Tag = scale });
+        foreach (int days in Settings.UnusedChoices) UnusedBox.Items.Add(new ComboBoxItem { Tag = days,
+            Content = days switch { 0 => "Never", 1 => "1 day", 365 => "1 year", _ => $"{days} days" } });
         foreach (var box in new[] { FontBox, TextSizeBox, ScaleBox }) box.SelectionChanged += (_, _) => ChangeText();
         BackdropBox.SelectionChanged += (_, _) =>
         {
@@ -129,6 +131,7 @@ public partial class SettingsPage : UserControl
         ShowSample();
         _recorder.Load(settings);
         MaxItemsBox.Text = settings.MaxItems.ToString();
+        Choose(UnusedBox, settings.UnusedDays);
         AppsBox.Text = string.Join(Environment.NewLine, settings.ExcludedApps);
         PersistBox.IsChecked = settings.KeepAfterRestart;
         AutostartBox.IsChecked = Autostart.Enabled;
@@ -196,7 +199,9 @@ public partial class SettingsPage : UserControl
 
     private void OnTour(object sender, RoutedEventArgs e) => TourWanted?.Invoke();
 
-    private void OnSave(object sender, RoutedEventArgs e)
+    private void OnSave(object sender, RoutedEventArgs e) => Save();
+
+    internal void Save()
     {
         if (!int.TryParse(MaxItemsBox.Text, out int max) || max is < 10 or > 5000)
         {
@@ -204,6 +209,7 @@ public partial class SettingsPage : UserControl
             return;
         }
         _settings.MaxItems = max;
+        if (UnusedBox.SelectedItem is ComboBoxItem { Tag: int days }) _settings.UnusedDays = days;
         _settings.ExcludedApps = Settings.ParseApps(AppsBox.Text);
         _settings.KeepAfterRestart = PersistBox.IsChecked == true;
         _settings.CleanLinks = CleanLinksBox.IsChecked == true;

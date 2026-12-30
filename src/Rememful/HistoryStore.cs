@@ -105,9 +105,14 @@ public sealed class HistoryStore
     }
 
     /// <summary>Deletes what is covered in the list and was last used before that time. Pinned items stay.</summary>
-    public void DeleteCovered(DateTime lastUsedBeforeUtc, bool hideSecrets)
+    public void DeleteCovered(DateTime lastUsedBeforeUtc, bool hideSecrets) => DeleteOld(lastUsedBeforeUtc, i => i.IsCovered(hideSecrets));
+
+    /// <summary>Deletes what was last copied or pasted before that time. Pinned items stay.</summary>
+    public void DeleteUnused(DateTime lastUsedBeforeUtc) => DeleteOld(lastUsedBeforeUtc, _ => true);
+
+    private void DeleteOld(DateTime lastUsedBeforeUtc, Func<ClipItem, bool> which)
     {
-        var old = _items.Where(i => !i.Pinned && i.LastUsedUtc < lastUsedBeforeUtc && i.IsCovered(hideSecrets)).ToList();
+        var old = _items.Where(i => !i.Pinned && i.LastUsedUtc < lastUsedBeforeUtc && which(i)).ToList();
         if (old.Count == 0) return;
         foreach (var item in old) Drop(item);
         Changed?.Invoke();

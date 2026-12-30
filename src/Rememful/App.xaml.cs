@@ -60,10 +60,10 @@ public partial class App : Application
         // Not restarted each time: the first run may read images for minutes, and that work should be kept.
         _store.ImageTextRead += _ => { if (!_saveTimer.IsEnabled) _saveTimer.Start(); };
 
-        var coveredTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
-        coveredTimer.Tick += (_, _) => { if (!_popup.IsVisible) DeleteCovered(); }; // nothing disappears before the user's eyes
-        coveredTimer.Start();
-        DeleteCovered();
+        var oldItemsTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        oldItemsTimer.Tick += (_, _) => { if (!_popup.IsVisible) DeleteOldItems(); }; // nothing disappears before the user's eyes
+        oldItemsTimer.Start();
+        DeleteOldItems();
 
         DraggedImages.CleanUp(DraggedImages.Lifetime);
         _popup = new PopupWindow(_store, _settings);
@@ -248,8 +248,9 @@ public partial class App : Application
         UpdateTray();
     }
 
-    private void DeleteCovered()
+    private void DeleteOldItems()
     {
+        if (_settings.UnusedDays > 0) _store.DeleteUnused(DateTime.UtcNow.AddDays(-_settings.UnusedDays));
         if (_settings.DeleteCovered) _store.DeleteCovered(DateTime.UtcNow - Settings.CoveredLifetime, _settings.HideSecrets);
     }
 
