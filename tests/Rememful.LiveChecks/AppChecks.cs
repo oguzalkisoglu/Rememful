@@ -34,7 +34,7 @@ internal sealed class AppChecks(string exe, string dir)
         finally { if (!_app.HasExited) _app.Kill(); }
     }
 
-    private Process Start() => Process.Start(exe, ["--data-dir", _data]);
+    private Process Start() => Process.Start(exe, ["--data-dir", _data, App.Quiet]);
 
     private List<ClipItem> History()
     {

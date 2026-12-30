@@ -13,8 +13,18 @@ public static class TextRecognizer
     private const int Version = 2;
 
     /// <summary>The language Windows would use now and the version of this code, such as "en-US 2"; null when no language is installed.</summary>
-    public static string? Language => OcrEngine.TryCreateFromUserProfileLanguages() is { } engine
-        ? $"{engine.RecognizerLanguage.LanguageTag} {Version}" : null;
+    public static string? Language
+    {
+        get
+        {
+            try { return OcrEngine.TryCreateFromUserProfileLanguages() is { } engine ? $"{engine.RecognizerLanguage.LanguageTag} {Version}" : null; }
+            catch (Exception e) // some editions of Windows come without it
+            {
+                ErrorLog.Write("text recognition", e);
+                return null;
+            }
+        }
+    }
 
     /// <summary>Returns "" when there is no text, and null when Windows has no recognition language installed.</summary>
     public static async Task<string?> ReadAsync(byte[] png) => await RecogniseAsync(png) is var (result, _, _)

@@ -25,7 +25,7 @@ public static class Backdrop
     public static BitmapSource Picture(string name, bool dark, bool sample = false)
     {
         int scale = sample ? Small : Full;
-        return Made.GetOrAdd((name, dark, scale), _ => Blend(Dots(name), dark, scale));
+        return Made.GetOrAdd((name, dark, scale), _ => Blend(Readable(name), dark, scale));
     }
 
     /// <summary>Fixed at the top, so the picture stays where it is when the window grows or shrinks with its items.</summary>
@@ -34,6 +34,17 @@ public static class Backdrop
         var brush = new ImageBrush(Picture(name, dark, sample)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
         brush.Freeze();
         return brush;
+    }
+
+    /// <summary>Plain grey on a PC that cannot read the picture.</summary>
+    private static BitmapSource Readable(string name)
+    {
+        try { return Dots(name); }
+        catch (Exception e)
+        {
+            ErrorLog.Write($"background {name}", e);
+            return BitmapSource.Create(2, 3, 96, 96, PixelFormats.Bgr24, null, Enumerable.Repeat((byte)0xD0, 18).ToArray(), 6);
+        }
     }
 
     private static BitmapSource Dots(string name)

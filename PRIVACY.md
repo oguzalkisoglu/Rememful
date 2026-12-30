@@ -15,7 +15,8 @@ names you give to items, and when. Files themselves are not stored, only where t
 
 **Where.** In `%LOCALAPPDATA%\Rememful` on your PC. The history and images are encrypted for your Windows
 account. That protects them from other users of the PC and from someone who takes the disk. It does not
-protect them from programs that run under your own account. The version from the Microsoft Store uses the same folder if
+protect them from programs that run under your own account. If something goes wrong, the error is written to `errors.log`
+in the same folder; it is not sent to anyone. The version from the Microsoft Store uses the same folder if
 it already exists. Otherwise Windows keeps its data in a folder that belongs to the app, under `%LOCALAPPDATA%\Packages`.
 
 **Dragged images.** An image you drag out of the list becomes a normal file, not encrypted, in the folder for

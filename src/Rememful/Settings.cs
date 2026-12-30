@@ -183,7 +183,7 @@ public static class Autostart
         {
             if (StoreVersion.IsRunning) { StoreVersion.StartsWithWindows = value; return; }
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (value) key.SetValue("Rememful", $"\"{Environment.ProcessPath}\"");
+            if (value) key.SetValue("Rememful", $"\"{Environment.ProcessPath}\" {App.Quiet}");
             else key.DeleteValue("Rememful", throwOnMissingValue: false);
         }
     }

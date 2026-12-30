@@ -9,6 +9,11 @@ namespace Rememful;
 
 public partial class App : Application
 {
+    /// <summary>An argument: start without showing the list, as when Windows starts.</summary>
+    public const string Quiet = "--quiet";
+    private const int MostErrors = 20;
+    private bool _started;
+    private int _errors;
     private const string InstanceName = @"Local\Rememful.Show";
     private string _dataDir = "";
     private Settings _settings = new();
@@ -25,6 +30,12 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, error) =>
+        {
+            if (!_started || ++_errors > MostErrors) return; // Program says so and stops
+            ErrorLog.Write("running", error.Exception);
+            error.Handled = true; // one thing did not work; the history goes on
+        };
 
         // A second launch just asks the running copy to open its window.
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName, out bool first);
@@ -42,6 +53,7 @@ public partial class App : Application
             ? Path.GetFullPath(e.Args[dirArg + 1])
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rememful");
 
+        ErrorLog.Folder = _dataDir;
         _settings = Settings.Load(_dataDir);
         bool isNewVersion = _settings.NoteVersion(SettingsPage.AppVersion, DateOnly.FromDateTime(DateTime.Now));
         if (!StoreVersion.IsRunning && VelopackLocator.Current.CurrentlyInstalledVersion != null && Autostart.Enabled)
@@ -101,13 +113,18 @@ public partial class App : Application
         };
         RegisterStartupHotkey();
         if (_settings.TourSeen == false) _popup.OpenTour(); // not earlier: it shows the keys
+        else if (OpensAtStart(e.Args, Program.IsAfterUpdate, StoreVersion.WasStartedByWindows)) _popup.Open(pasteTarget: 0);
 
         var imageText = new ImageTextReader(_store, TextRecognizer.Language, TextRecognizer.ReadWordsAsync);
         _store.Changed += () => _ = imageText.RunAsync();
         _ = imageText.RunAsync(); // images from before this existed
 
         if (dirArg < 0 && !StoreVersion.IsRunning) _ = Updater.RunAsync(() => _settings.UpdateAutomatically, () => _popup.IsVisible, Shutdown);
+        _started = true;
     }
+
+    /// <summary>Whoever starts it wants to see something. Only what starts by itself stays out of the way.</summary>
+    internal static bool OpensAtStart(string[] args, bool afterUpdate, bool byWindows) => !afterUpdate && !byWindows && !args.Contains(Quiet);
 
     private void RegisterStartupHotkey()
     {
@@ -203,7 +220,6 @@ public partial class App : Application
 
     private void CreateTray()
     {
-        using var stream = GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream;
         _pauseItem = new Forms.ToolStripMenuItem("Pause recording", null, (_, _) => TogglePause());
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open history", null, (_, _) => _popup.Open(pasteTarget: 0));
@@ -215,7 +231,7 @@ public partial class App : Application
 
         _tray = new Forms.NotifyIcon
         {
-            Icon = new System.Drawing.Icon(stream, Forms.SystemInformation.SmallIconSize),
+            Icon = TrayIcon.Load(() => GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream, Forms.SystemInformation.SmallIconSize),
             ContextMenuStrip = menu, Visible = true,
         };
         _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) _popup.Open(pasteTarget: 0); };

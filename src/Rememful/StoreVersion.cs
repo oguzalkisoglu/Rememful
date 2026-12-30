@@ -32,6 +32,16 @@ public static class StoreVersion
         }).Wait();
     }
 
+    /// <summary>Whether Windows started it when the user signed in.</summary>
+    internal static bool WasStartedByWindows
+    {
+        get
+        {
+            try { return IsRunning && AppInstance.GetActivatedEventArgs()?.Kind == Windows.ApplicationModel.Activation.ActivationKind.StartupTask; }
+            catch (Exception e) { ErrorLog.Write("how it was started", e); return false; }
+        }
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetCurrentPackageFullName(ref int length, char[]? name);
 }
