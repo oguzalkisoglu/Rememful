@@ -10,9 +10,12 @@ namespace Rememful;
 /// </summary>
 public static class Backdrop
 {
-    /// <summary>In the order of the settings.</summary>
-    public static readonly string[] Names = ["Daydream", "Prism", "Neon", "Candy", "Aurora", "Lagoon", "Ocean", "Dusk", "Orchid", "Rose", "Sunset",
-        "Citrus", "Meadow", "Sand", "Pebble"];
+    /// <summary>In the order of the settings: many colours first, then from blue through green, yellow, orange and brown to grey, and pink.</summary>
+    public static readonly string[] Names = [
+        "Daydream", "Prism", "Neon", "Tropic", "Autumn", "Beach", "Peacock",
+        "Sky", "Glacier", "Ocean", "Denim", "Lagoon", "Aurora", "Mint", "Meadow", "Forest", "Olive",
+        "Lemon", "Citrus", "Honey", "Peach", "Ember", "Sunset", "Copper", "Coffee", "Sand", "Paper", "Pebble", "Storm",
+        "Rose", "Candy", "Orchid", "Dusk"];
 
     private const int Full = 12, Small = 2; // pixels for every dot
     private static readonly ConcurrentDictionary<(string, bool, int), BitmapSource> Made = [];
