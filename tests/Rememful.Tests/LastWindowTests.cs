@@ -7,6 +7,7 @@ public class LastWindowTests
     [InlineData("TopLevelWindowForOverflowXamlIsland", true)] // the hidden icons of Windows 11
     [InlineData("NotifyIconOverflowWindow", true)] // and of Windows 10
     [InlineData("Windows.UI.Core.CoreWindow", true)] // the Start menu
+    [InlineData("XamlExplorerHostIslandWindow_WASDK", true)] // newer versions of Windows 11
     [InlineData("Chrome_WidgetWin_1", false)]
     [InlineData("Notepad", false)]
     [InlineData("ApplicationFrameWindow", false)] // apps from the Store

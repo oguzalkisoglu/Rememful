@@ -115,7 +115,7 @@ public partial class App : Application
         };
         RegisterStartupHotkey();
         if (_settings.TourSeen == false) _popup.OpenTour(); // not earlier: it shows the keys
-        else if (OpensAtStart(e.Args, Program.IsAfterUpdate, StoreVersion.WasStartedByWindows)) _popup.Open(pasteTarget: 0);
+        else if (OpensAtStart(e.Args, Program.IsAfterUpdate, StoreVersion.WasStartedByWindows)) _popup.Open(_lastWindow.Get());
 
         var imageText = new ImageTextReader(_store, TextRecognizer.Language, TextRecognizer.ReadWordsAsync);
         _store.Changed += () => _ = imageText.RunAsync();
@@ -209,15 +209,20 @@ public partial class App : Application
         _popup.Hide();
         if (target == 0) return;
 
-        for (int i = 0; i < 25; i++)
+        // In front, and ready for keys: some programs give the focus to their text field only a moment later.
+        for (int i = 0; i < 40; i++)
         {
             await Task.Delay(20);
+            if (Native.GetForegroundWindow() != target || (i < 20 && !Native.HasKeyboardFocus())) continue;
+            await Task.Delay(60);
             if (Native.GetForegroundWindow() != target) continue;
-            Native.SendPaste();
-            return;
+            if (Native.SendPaste()) return;
+            break;
         }
         // The window is gone or another one took over. Never paste into the wrong window;
         // the item is on the clipboard, so Ctrl+V still works.
+        ErrorLog.Write($"pasting into {Native.ClassOf(target)}, but {Native.ClassOf(Native.GetForegroundWindow())} was in front", new InvalidOperationException("Not pasted"));
+        Notify("Copied, but that window did not take it. Press Ctrl+V there.");
     }
 
     private void CreateTray()
@@ -282,7 +287,7 @@ public partial class App : Application
 
     private void OpenSettings()
     {
-        _popup.Open(pasteTarget: 0);
+        _popup.Open(_lastWindow.Get()); // the user may go on to the list from there
         _popup.ShowSettings(true);
     }
 

@@ -67,14 +67,38 @@ internal static class Native
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; } // it has exited
     }
 
+    /// <summary>Whether something in the window in front gets what is typed. Right after a switch, that takes a moment.</summary>
+    public static bool HasKeyboardFocus()
+    {
+        var info = new GUITHREADINFO { cbSize = Marshal.SizeOf<GUITHREADINFO>() };
+        return GetGUIThreadInfo(0, ref info) && info.hwndFocus != 0;
+    }
+
+    /// <summary>Which kind of window it is, such as "Notepad". Not what it shows.</summary>
+    public static string ClassOf(nint window)
+    {
+        var name = new System.Text.StringBuilder(256);
+        GetClassName(window, name, name.Capacity);
+        return name.ToString();
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct GUITHREADINFO
+    {
+        public int cbSize, flags;
+        public nint hwndActive, hwndFocus, hwndCapture, hwndMenuOwner, hwndMoveSize, hwndCaret;
+        public RECT rcCaret;
+    }
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint window, System.Text.StringBuilder name, int length);
+
     /// <summary>Presses Ctrl+V, first releasing any modifier the user is still holding.</summary>
-    public static void SendPaste()
+    public static bool SendPaste()
     {
         const ushort control = 0x11, v = 0x56;
         ushort[] modifiers = [0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C]; // left/right Shift, Ctrl, Alt, Win
         var inputs = modifiers.Where(k => GetAsyncKeyState(k) < 0).Select(k => KeyInput(k, up: true)).ToList();
         inputs.AddRange([KeyInput(control, false), KeyInput(v, false), KeyInput(v, true), KeyInput(control, true)]);
-        SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>());
+        return SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>()) == inputs.Count;
     }
 
     private static INPUT KeyInput(ushort key, bool up) =>
