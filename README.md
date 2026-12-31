@@ -23,6 +23,7 @@ files you copy, and lets you search them and paste them again.
 - **Previews:** rest the mouse on an image or a long text to see it enlarged.
 - **Pastes for you:** straight into the window you came from, also as plain text, in capitals, on one line and more.
 - **Edits before pasting:** change a word or a number first; the original stays in the list.
+- **Draws on images:** add an arrow or a box to a screenshot, or blur what nobody should see, then paste it.
 - **Clean links:** the tracking parts of a link, such as `utm_source`, are left out when you paste it.
 - **QR codes:** show a link as a QR code and open it on your phone.
 - **Your look:** dark or light, any neon colour, three layouts, your font and size, a see-through background.
@@ -68,7 +69,7 @@ tray icon's tooltip shows the current ones.
 | Ctrl+N | Give the item a name |
 | Ctrl+O, or the button beside Remove | Open the item: an image or a file in its program, a link in the browser, a text in the editor |
 | Ctrl+K, or the note button | Keep a text or an image on the screen as a card |
-| Ctrl+E | Edit a text before pasting it |
+| Ctrl+E | Edit a text, or draw on an image, before pasting it |
 | Ctrl+H | Hide or show the content of a text |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
 | Right-click or Menu key | More: paste a text in another form, edit it first, paste or copy the text in an image, open a link or show it as a QR code, show a file in its folder, see where and when it was copied |
@@ -93,6 +94,9 @@ icon to pause recording, clear the history, or change settings.
 - The **Open** button never starts a program or a script. It shows those in their folder instead.
 - **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
   stays as it is.
+- **Edit** on an image opens it in its own window. Choose Arrow, Box or Blur and drag on the image; Ctrl+Z takes back the last
+  mark, Enter pastes, and Esc goes back to the list. The marked image becomes a new item in full size, and the original stays
+  as it is. Blurred parts are replaced by large blocks of rough colour, so they cannot be recovered from the new image.
 - Pinned items stay in their place in All, and are also listed under Pinned.
 - Drag an item into another program, a mail or a folder. The original stays where it is. Texts and links go where you can
   type, not into folders. Of several picked items, dragging one takes all of them.
@@ -183,8 +187,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.17.1
-    git push origin main v1.17.1
+    git tag v1.18.1
+    git push origin main v1.18.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

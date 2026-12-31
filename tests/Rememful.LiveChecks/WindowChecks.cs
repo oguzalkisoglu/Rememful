@@ -75,6 +75,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await MenuAndUndoAsync();
         await OpensAsync();
         await KeepsOnScreenAsync();
+        await DrawsOnImagesAsync();
         await LongLinksAsync();
         OpensInTheCentre();
         DragsOut();
@@ -958,8 +959,6 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         var button = (Button)_list.FindName("EditPaste");
         string original = _long.Text!;
 
-        _list.StartEditing(_image);
-        Check.That(!_list.EditorOpen, "an image cannot be edited");
         foreach (var look in Enum.GetValues<AppLook>())
         {
             _list.ChangeLook(look);
@@ -1044,7 +1043,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
-        Check.Same("Copy, Open, Keep on screen, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
+        Check.Same("Copy, Edit…, Open, Keep on screen, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
         Check.Same("Copy, Edit…, Open link, Show QR code, Keep on screen, Pin, Name…, Hide content, Pick several, Delete", Menu(_link), "the menu of a link");
         Check.Same("Copy, Copy as, Edit…, Keep on screen, Pin, Name…, Hide content, Pick several, Delete", Menu(_long), "the menu of a text");
 
@@ -1156,6 +1155,93 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         cards.CloseAll();
         Check.Same(0, cards.Open.Count, "nothing is left of them");
         _list.Show();
+        await Task.Delay(100);
+    }
+
+    /// <summary>Arrows, boxes and blurred areas on an image, in a window of its own.</summary>
+    private async Task DrawsOnImagesAsync()
+    {
+        if (!onScreen) _list.PreparingEditor = Screen.MakeInvisible;
+        var pasted = new List<ClipItem>();
+        void Note(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted.Add(items.Single());
+        _list.PasteRequested += Note;
+        int count = _store.Items.Count;
+        var original = _store.LoadImage(_image)!;
+        async Task<ImageEditor> OpenAsync()
+        {
+            if (!_list.IsVisible) _list.Show();
+            _list.StartEditing(_image);
+            await Check.Until(() => _list.ImageEditor?.IsVisible == true && !_list.IsVisible, 3000);
+            _list.ImageEditor!.UpdateLayout();
+            return _list.ImageEditor;
+        }
+        var editor = await OpenAsync();
+        var (bounds, area) = (Screen.BoundsOf(Screen.HandleOf(editor)), Native.WorkAreaOf(Screen.HandleOf(editor)));
+        Check.That(!_list.IsVisible && bounds.X >= area.X && bounds.Y >= area.Y && bounds.X + bounds.Width <= area.Right && bounds.Y + bounds.Height <= area.Bottom, $"an image opens in its own window, on the screen ({bounds})");
+        var view = Inside(editor).OfType<Viewbox>().Single();
+        var paste = Inside(editor).OfType<Button>().Single(b => b.Content is "Paste" or "Copy");
+        var picture = view.TransformToAncestor(editor).TransformBounds(new Rect(view.RenderSize));
+        var tools = Inside(editor).OfType<RadioButton>().ToList();
+        Check.That(tools.Count == 3 && tools.All(t => t.IsVisible && picture.Top >= t.TranslatePoint(new Point(0, t.ActualHeight), editor).Y)
+            && picture.Bottom <= paste.TranslatePoint(new Point(), editor).Y && picture.Width > 100, "the tools are above the image and the buttons below it");
+        var chosen = Inside(tools.Single(t => t.IsChecked == true)).OfType<TextBlock>().Single();
+        Check.That(chosen.Foreground is SolidColorBrush ink && ink.Color == ((SolidColorBrush)editor.FindResource("TextOnAccentFillColorPrimaryBrush")).Color, "the name of the chosen tool can be read on its colour");
+        var layer = (FrameworkElement)((Grid)view.Child).Children[1];
+        Check.That(layer.ActualWidth == _image.Width && layer.ActualHeight == _image.Height, "one unit is one pixel of the image, whatever its size on the screen");
+
+        void Draw(int tool, Point from, Point to)
+        {
+            tools[tool].IsChecked = true;
+            editor.Begin(from);
+            editor.DrawTo(new Point(from.X + 1, from.Y + 1));
+            editor.DrawTo(to);
+            editor.End();
+        }
+        double w = _image.Width, h = _image.Height;
+        Draw(0, new(w * 0.1, h * 0.9), new(w * 0.5, h * 0.5));
+        Draw(1, new(w * 0.9, h * 0.9), new(w * 0.6, h * 0.6));
+        Draw(2, new(-50, -50), new(w * 0.4, h * 0.4));
+        Draw(0, new(9, 9), new(9.1, 9.1));
+        Check.Same("Arrow, Box, Blur", string.Join(", ", editor.Marks.Select(m => m.Tool)), "three marks, and a click alone leaves none");
+        Check.Same(new Point(0, 0), editor.Marks[2].From, "a mark ends at the edge of the image");
+        editor.Undo();
+        Check.Same(2, editor.Marks.Count, "undo takes back the last one");
+        Draw(2, new(0, 0), new(w * 0.4, h * 0.4));
+
+        _list.Show();
+        _list.StartEditing(_image);
+        Check.That(_list.ImageEditor == editor && editor.Marks.Count == 3 && !_list.IsVisible, "editing it again brings back what was drawn");
+
+        await editor.FinishAsync();
+        Check.That(_list.ImageEditor == null && pasted.Count == 1 && _store.Items.Count == count + 1, "the marked image is pasted once, and is a new item");
+        var made = pasted[0];
+        var marked = _store.LoadImage(made)!;
+        Check.That(made != _image && made.Width == _image.Width && made.Height == _image.Height && !marked.SequenceEqual(original)
+            && _store.LoadImage(_image)!.SequenceEqual(original), "in full size, and the original stays as it is");
+        if (TextRecognizer.Language != null)
+        {
+            var words = string.Join(' ', (await TextRecognizer.ReadWordsAsync(original)).Select(x => x.Text));
+            editor = await OpenAsync();
+            tools = Inside(editor).OfType<RadioButton>().ToList();
+            Draw(2, new(0, 0), new(w, h));
+            await editor.FinishAsync();
+            var left = string.Join(' ', (await TextRecognizer.ReadWordsAsync(_store.LoadImage(pasted[^1])!)).Select(x => x.Text));
+            Check.That(words.Contains("48213") && left.Length == 0, $"no text can be read where it is blurred ({words} / {left})");
+            _store.Remove(pasted[^1]);
+        }
+
+        editor = await OpenAsync();
+        await editor.FinishAsync();
+        Check.That(pasted[^1] == _image && _store.Items.Count == count + 1, "without a mark the image itself is pasted");
+        editor = await OpenAsync();
+        tools = Inside(editor).OfType<RadioButton>().ToList();
+        Draw(1, new(1, 1), new(w, h));
+        int before = pasted.Count;
+        editor.Cancel();
+        Check.That(_list.ImageEditor == null && _list.IsVisible && pasted.Count == before && _store.Items.Count == count + 1, "cancelling goes back to the list and keeps nothing");
+        ImageEditor.Chosen = MarkTool.Arrow;
+        _store.Remove(made);
+        _list.PasteRequested -= Note;
         await Task.Delay(100);
     }
 

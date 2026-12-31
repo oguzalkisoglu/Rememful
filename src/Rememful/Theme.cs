@@ -97,18 +97,21 @@ public static class Theme
         "AccentFillColorDefaultBrush", "AccentButtonBackground", "CheckBoxCheckBackgroundFillChecked",
         "CheckBoxCheckBackgroundStrokeChecked", "ComboBoxBorderBrushFocused", "ComboBoxItemPillFillBrush",
         "TextControlFocusedBorderBrush", "SliderThumbBackground", "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke",
+        "ToggleButtonBackgroundChecked",
     ];
     private static readonly string[] PointerOverKeys =
     [
         "AccentFillColorSecondaryBrush", "AccentButtonBackgroundPointerOver",
         "CheckBoxCheckBackgroundFillCheckedPointerOver", "CheckBoxCheckBackgroundStrokeCheckedPointerOver",
         "SliderThumbBackgroundPointerOver", "RadioButtonCheckOuterEllipseCheckedFillPointerOver", "RadioButtonOuterEllipseCheckedStrokePointerOver",
+        "ToggleButtonBackgroundCheckedPointerOver",
     ];
     private static readonly string[] PressedKeys =
     [
         "AccentFillColorTertiaryBrush", "AccentButtonBackgroundPressed",
         "CheckBoxCheckBackgroundFillCheckedPressed", "CheckBoxCheckBackgroundStrokeCheckedPressed",
         "RadioButtonCheckOuterEllipseCheckedFillPressed", "RadioButtonCheckOuterEllipseCheckedStrokePressed",
+        "ToggleButtonBackgroundCheckedPressed",
     ];
 
     public static event Action? Applied;

@@ -52,6 +52,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Paste several items at once
 - Paste text in capitals, on one line or without extra spaces
 - Edit a text before pasting it
+- Add arrows and boxes to an image, or blur parts of it, before pasting
 - Paste the text out of an image
 - Card numbers, IBANs and secret keys are covered in the list
 - Keep a text or an image on the screen as a small card
@@ -61,9 +62,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.17.0)
+### What's new in this version (for 1.18.0)
 
-• Keep on screen: a new button puts a text or an image on your screen as a small card. It stays in front of all windows until you close it. Drag it anywhere, and turn the mouse wheel on it to change its size.
+• Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes, or blur what nobody should see, then paste it. The original stays in the list.
 
 ### Search terms
 

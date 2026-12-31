@@ -1,9 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
 
 namespace Rememful;
 
-/// <summary>Changing a text before it is pasted. The result is a new item; the original stays as it is.</summary>
+/// <summary>Changing a text or drawing on an image before it is pasted. The result is a new item; the original stays as it is.</summary>
 public partial class PopupWindow
 {
     private const int LongestToEdit = 100_000; // a text box gets slow with more
@@ -11,11 +13,12 @@ public partial class PopupWindow
     private ClipItem? _editing;
     internal bool EditorOpen => _editing != null;
 
-    internal static bool CanEdit(ClipItem item) => item is { Kind: ClipKind.Text, Text.Length: <= LongestToEdit };
+    internal static bool CanEdit(ClipItem item) => item is { Kind: ClipKind.Image } or { Kind: ClipKind.Text, Text.Length: <= LongestToEdit };
 
     internal void StartEditing(ClipItem item)
     {
         if (!CanEdit(item)) return;
+        if (item.Kind == ClipKind.Image) { _ = EditImageAsync(item); return; }
         ShowTour(false);
         ShowSettings(false);
         EndNaming();
@@ -72,6 +75,62 @@ public partial class PopupWindow
             item = _store.Add(item);
         }
         PasteRequested?.Invoke([item], true, _pasteTarget); // hides the window; the next time it opens with the list
+    }
+
+    // ---- Images, in a window of their own
+
+    internal ImageEditor? ImageEditor { get; private set; }
+    /// <summary>Before that window is shown. The checks make it invisible.</summary>
+    internal Action<Window>? PreparingEditor { get; set; }
+
+    internal async Task EditImageAsync(ClipItem item)
+    {
+        // What was already drawn must not get lost by opening another image.
+        if (ImageEditor is { } open && (open.Item == item || open.Marks.Count > 0))
+        {
+            open.WindowState = open.WindowState == WindowState.Minimized ? WindowState.Normal : open.WindowState;
+            open.Activate();
+            Hide();
+            return;
+        }
+        StopHover();
+        nint target = _pasteTarget;
+        BitmapSource? picture;
+        try { picture = _store.LoadImage(item) is { } png ? await Task.Run(() => ClipboardFormats.DecodePng(new MemoryStream(png))) : null; }
+        catch (Exception e) when (e is IOException or NotSupportedException or FileFormatException) { picture = null; }
+        if (picture == null) { ShowToast("That image could not be read"); return; }
+        if (!IsVisible || _pasteTarget != target) return; // the user has left
+        ImageEditor?.Close();
+        var editor = new ImageEditor(item, picture, target != 0, FontFamily, async marked =>
+        {
+            var result = item;
+            if (marked != null)
+            {
+                var (made, png) = await Task.Run(new Capture(null, marked).Encode);
+                made.SourceApp = "Edited in Rememful";
+                try { result = _store.Add(made, png); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"The image could not be saved: {e.Message}"; }
+            }
+            PasteRequested?.Invoke([result], true, target);
+            return null;
+        });
+        ImageEditor = editor;
+        editor.Closed += (_, _) => { if (ImageEditor == editor) ImageEditor = null; };
+        editor.Cancelled += BackToTheList;
+        PreparingEditor?.Invoke(editor);
+        editor.ShowNear(new WindowInteropHelper(this).Handle);
+        Hide(); // not earlier: the other window may only come to the front while this one is there
+    }
+
+    /// <summary>As it was left, with the same search.</summary>
+    private void BackToTheList()
+    {
+        if (IsVisible) { Activate(); return; }
+        Refresh();
+        FitHeight();
+        Show();
+        Activate();
+        SearchBox.Focus();
     }
 
     private void OnEditPaste(object sender, RoutedEventArgs e) => PasteEdited();
