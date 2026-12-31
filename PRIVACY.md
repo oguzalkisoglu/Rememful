@@ -19,7 +19,7 @@ protect them from programs that run under your own account. If something goes wr
 in the same folder; it is not sent to anyone. The version from the Microsoft Store uses the same folder if
 it already exists. Otherwise Windows keeps its data in a folder that belongs to the app, under `%LOCALAPPDATA%\Packages`.
 
-**Dragged images.** An image you drag out of the list becomes a normal file, not encrypted, in the folder for
+**Dragged and opened images.** An image you drag out of the list, or open in another program, becomes a normal file, not encrypted, in the folder for
 temporary files of your Windows account, because other programs need one. It is deleted after an hour, or when
 Rememful next starts after that.
 

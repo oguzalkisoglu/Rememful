@@ -65,6 +65,7 @@ public partial class SettingsPage : UserControl
             if (!_loading && name != _settings.Background) BackgroundChanged?.Invoke(name);
         };
         KindColoursBox.ItemsSource = KindColours.All;
+        KindColoursBox.DropDownOpened += (_, _) => KindStrip.Visibility = Visibility.Visible;
         KindColoursBox.SelectionChanged += (_, _) =>
         {
             if (KindColoursBox.SelectedItem is not KindColours set) return;
@@ -127,6 +128,19 @@ public partial class SettingsPage : UserControl
             });
     }
 
+    private void OnColours(object sender, RoutedEventArgs e)
+    {
+        ShowColours(Colours.Visibility != Visibility.Visible);
+        // The wheel may lie below the edge. Once it has its place.
+        if (Colours.IsVisible) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => Colours.BringIntoView());
+    }
+
+    private void ShowColours(bool show)
+    {
+        Colours.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ColourArrow.Text = show ? "\uE70E" : "\uE70D";
+    }
+
     private bool _showingColour;
 
     /// <summary>Marks it on the wheel and among the ready-made ones, if it is there. This does not count as choosing.</summary>
@@ -134,6 +148,7 @@ public partial class SettingsPage : UserControl
     {
         _showingColour = true;
         ColorName.Text = Wheel.Show(color).ColorName;
+        ColourDot.Fill = new SolidColorBrush(color);
         foreach (RadioButton choice in ReadyColours.Children)
         {
             choice.IsChecked = ((SolidColorBrush)choice.Background).Color == color;
@@ -146,6 +161,8 @@ public partial class SettingsPage : UserControl
     {
         _loading = true;
         _settings = settings;
+        ShowColours(false);
+        KindStrip.Visibility = Visibility.Collapsed;
         DarkSwitch.IsChecked = Theme.IsDark(settings.Theme);
         ShowColour(Palette.Of(settings.Color).Picked);
         foreach (RadioButton choice in Looks.Children) choice.IsChecked = (AppLook)choice.Tag == settings.Look;

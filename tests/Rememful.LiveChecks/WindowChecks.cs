@@ -73,6 +73,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await EditsAsync();
         await HidesSecretsAsync();
         await MenuAndUndoAsync();
+        await OpensAsync();
         await LongLinksAsync();
         OpensInTheCentre();
         DragsOut();
@@ -855,7 +856,12 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     {
         _list.ShowSettings(true);
         _list.UpdateLayout();
-        var wheel = Inside(_list).OfType<ColorWheel>().First();
+        var wheel = (ColorWheel)_list.SettingsPage.FindName("Wheel");
+        var strip = (FrameworkElement)_list.SettingsPage.FindName("KindStrip");
+        Check.That(!wheel.IsVisible && !strip.IsVisible, "the settings open without all the colours");
+        ((Button)_list.SettingsPage.FindName("ColourButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        _list.UpdateLayout();
+        Check.That(wheel.IsVisible, "a click shows the colours to choose from");
         string chosen = "";
         _list.SettingsPage.ThemeChanged += (_, color) => chosen = color;
         // Through the mouse's own way of finding what it points at: to the right of the top, near the edge.
@@ -1037,7 +1043,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
-        Check.Same("Copy, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
+        Check.Same("Copy, Open, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
         Check.Same("Copy, Edit…, Open link, Show QR code, Pin, Name…, Hide content, Pick several, Delete", Menu(_link), "the menu of a link");
         Check.Same("Copy, Copy as, Edit…, Pin, Name…, Hide content, Pick several, Delete", Menu(_long), "the menu of a text");
 
@@ -1060,6 +1066,51 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await Task.Delay(300);
         _list.Undo();
         Check.That(before.SequenceEqual(_store.Items) && _store.LoadImage(_image) != null, "undo brings both back, in place");
+    }
+
+    /// <summary>The button beside Remove. Nothing is really started: the checks only note what would be.</summary>
+    private async Task OpensAsync()
+    {
+        var (launch, browse) = (_list.Launch, _list.Browse);
+        var opened = new List<string>();
+        _list.Launch = opened.Add;
+        _list.Browse = link => opened.Add(link.AbsoluteUri);
+        int pasted = 0;
+        void Note(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted++;
+        _list.PasteRequested += Note;
+        string note = Path.Combine(dir, "note.txt"), program = Path.Combine(dir, "program.bat");
+        File.WriteAllText(note, "x");
+        File.WriteAllText(program, "");
+        var (file, runs, folder) = (_store.Add(ClipItem.FromFiles([note])), _store.Add(ClipItem.FromFiles([program])), _store.Add(ClipItem.FromFiles([dir])));
+        var list = (ListBox)_list.FindName("List");
+        async Task Press(ClipItem item)
+        {
+            if (!_list.IsVisible) _list.Show();
+            list.SelectedItem = RowOf(item);
+            list.ScrollIntoView(list.SelectedItem);
+            await Task.Delay(80);
+            _list.UpdateLayout();
+            var button = Inside((ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem)).OfType<Button>().First(b => b.Name == "OpenButton");
+            Check.That(button.IsVisible && (string)button.ToolTip == PopupWindow.OpenLabel(item), $"the chosen item has a button: {button.ToolTip}");
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+        await Press(_image);
+        Check.That(opened is [var picture] && picture.EndsWith(".png") && File.ReadAllBytes(picture).SequenceEqual(_store.LoadImage(_image)!) && !_list.IsVisible, "it opens the image itself");
+        if (opened.Count > 0) File.Delete(opened[0]);
+        opened.Clear();
+        await Press(_link);
+        await Press(file);
+        await Press(folder);
+        Check.Same($"https://example.com/|{note}|{dir}", string.Join("|", opened), "a link, a file and a folder are opened");
+        Check.Same("Show in folder", PopupWindow.OpenLabel(runs), "a program is only shown, never started");
+        _list.Show();
+        await Press(_long);
+        Check.That(_list.EditorOpen && _list.IsVisible && opened.Count == 3 && pasted == 0, "a text opens in the editor, and nothing is pasted by any of it");
+        _list.EndEditing();
+        foreach (var item in new[] { file, runs, folder }) _store.Remove(item);
+        _list.PasteRequested -= Note;
+        (_list.Launch, _list.Browse) = (launch, browse);
+        await Task.Delay(100);
     }
 
     private ClipRow RowOf(ClipItem item) => ((ListBox)_list.FindName("List")).Items.Cast<ClipRow>().First(r => r.Item == item);

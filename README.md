@@ -65,6 +65,7 @@ tray icon's tooltip shows the current ones.
 | Ctrl+click or Ctrl+Space | Pick several items; Enter then pastes them together |
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
+| Ctrl+O, or the button beside Remove | Open the item: an image or a file in its program, a link in the browser, a text in the editor |
 | Ctrl+E | Edit a text before pasting it |
 | Ctrl+H | Hide or show the content of a text |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
@@ -85,6 +86,7 @@ icon to pause recording, clear the history, or change settings.
   as you copied it. Right after copying, Ctrl+V pastes the original as always.
 - **Paste as** in the right-click menu changes a text while pasting: UPPERCASE, lowercase, Sentence case, Capitalize Each
   Word, on one line, or without extra spaces. The item in the list stays as it is.
+- The **Open** button never starts a program or a script. It shows those in their folder instead.
 - **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
   stays as it is.
 - Pinned items stay in their place in All, and are also listed under Pinned.
@@ -177,8 +179,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.15.4
-    git push origin main v1.15.4
+    git tag v1.16.1
+    git push origin main v1.16.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

@@ -70,6 +70,9 @@
                 <TextBlock Text="{Binding Name}" Margin="10,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
+        <DataTemplate x:Key="KindSetName" DataType="{x:Type local:KindColours}">
+            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+        </DataTemplate>
         <!-- A piece of the colour wheel; the chosen one gets an outline. -->
         <Style TargetType="local:WheelCell">
             <Setter Property="Cursor" Value="Hand" />
@@ -215,11 +218,24 @@
         <Border Style="{StaticResource Card}">
             <StackPanel>
                 <DockPanel>
-                    <ComboBox x:Name="KindColoursBox" DockPanel.Dock="Right" Width="230" Height="34" MaxDropDownHeight="420" TextBlock.LineHeight="Auto"
-                              ItemTemplate="{StaticResource KindSet}" TextSearch.TextPath="Name" />
+                    <ComboBox x:Name="KindColoursBox" DockPanel.Dock="Right" Width="190" Height="32" MaxDropDownHeight="420" TextBlock.LineHeight="Auto"
+                              TextSearch.TextPath="Name">
+                        <!-- Only the name while the list is closed: the settings should not greet with every colour there is. -->
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <ContentPresenter x:Name="Set" Content="{Binding}" ContentTemplate="{StaticResource KindSet}" />
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}}" Value="{x:Null}">
+                                        <Setter TargetName="Set" Property="ContentTemplate" Value="{StaticResource KindSetName}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Label Content="_Category colours" Target="{Binding ElementName=KindColoursBox}" Padding="0" VerticalAlignment="Center" />
                 </DockPanel>
-                <Border x:Name="KindStrip" Height="28" CornerRadius="6" Margin="0,10,0,0">
+                <!-- Appears with the list of sets, and stays until the settings are opened again. -->
+                <Border x:Name="KindStrip" Visibility="Collapsed" Height="28" CornerRadius="6" Margin="0,10,0,0">
                     <UniformGrid x:Name="KindIcons" Rows="1" />
                 </Border>
             </StackPanel>
@@ -233,12 +249,22 @@
                     <Label Content="_Dark mode" Target="{Binding ElementName=DarkSwitch}" Padding="0" VerticalAlignment="Center" />
                 </DockPanel>
                 <DockPanel Margin="0,14,0,0">
-                    <TextBlock x:Name="ColorName" DockPanel.Dock="Right"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Text="Colour theme" />
+                    <!-- Only the chosen colour; a click shows all the others. -->
+                    <Button x:Name="ColourButton" DockPanel.Dock="Right" Width="190" Height="32" Padding="10,0"
+                            HorizontalContentAlignment="Stretch" Click="OnColours" AutomationProperties.LabeledBy="{Binding ElementName=ColourLabel}">
+                        <DockPanel TextBlock.LineHeight="Auto">
+                            <TextBlock x:Name="ColourArrow" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Ellipse x:Name="ColourDot" Width="14" Height="14" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ColorName" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <TextBlock x:Name="ColourLabel" Text="Colour theme" VerticalAlignment="Center" />
                 </DockPanel>
-                <StackPanel x:Name="ReadyColours" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0" />
-                <local:ColorWheel x:Name="Wheel" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                <StackPanel x:Name="Colours" Visibility="Collapsed">
+                    <StackPanel x:Name="ReadyColours" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                    <local:ColorWheel x:Name="Wheel" HorizontalAlignment="Center" Margin="0,12,0,4" />
+                </StackPanel>
             </StackPanel>
         </Border>
 

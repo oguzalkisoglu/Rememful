@@ -169,7 +169,7 @@
             <TextBlock x:Name="SearchGlass" Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="12" Margin="13,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource SearchIcon}" />
-            <TextBlock x:Name="SearchHint" Text="Search text, images, files or apps" FontSize="12" Margin="39,0,0,0"
+            <TextBlock x:Name="SearchHint" Opacity="0.7" Text="Search text, images, files or apps" FontSize="12" Margin="39,0,0,0"
                        VerticalAlignment="Center" IsHitTestVisible="False"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Grid>
@@ -339,6 +339,9 @@
                             <Border x:Name="RowFade" CornerRadius="4" Margin="-28,0,0,0" Visibility="Collapsed"
                                     Background="{DynamicResource RowButtonsBack}" />
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button x:Name="OpenButton" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        FontSize="12" Content="&#xE8A7;"
+                                        ToolTip="{Binding OpenLabel}" AutomationProperties.Name="{Binding OpenLabel}" Click="OnOpenClick" Visibility="Collapsed" />
                                 <Button x:Name="DeleteButton" Style="{StaticResource IconButton}" Width="28" Height="28"
                                         FontSize="12" Content="&#xE74D;"
                                         ToolTip="Remove" AutomationProperties.Name="Remove" Click="OnDeleteClick" Visibility="Collapsed" />
@@ -356,6 +359,7 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                             <Setter TargetName="RowFade" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="OpenButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />
                         </DataTrigger>
@@ -365,6 +369,7 @@
                             <Setter TargetName="Ink" Property="Opacity" Value="{DynamicResource InkOpacity}" />
                             <Setter TargetName="ChosenTile" Property="Opacity" Value="{DynamicResource TileChosen}" />
                             <Setter TargetName="Ring" Property="BorderThickness" Value="{DynamicResource TileRing}" />
+                            <Setter TargetName="OpenButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />
                         </DataTrigger>

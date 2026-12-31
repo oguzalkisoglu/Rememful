@@ -60,6 +60,7 @@ public partial class PopupWindow
         if (item.Link is { } link) Add("Open link", "\uE71B", "", () => OpenLink(link));
         if (item.Link is { AbsoluteUri.Length: <= QrCard.MaxLength }) Add("Show QR code", "\uED14", "",
             () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ShowQrCode(item))); // once the menu is gone
+        if (item.Kind == ClipKind.Image || item.Kind == ClipKind.Files && !OnlyShown(item)) Add("Open", "\uE8A7", "Ctrl+O", () => OpenItem(item));
         if (item.Kind == ClipKind.Files) Add("Show in folder", "\uE838", "", () => ShowInFolder(item));
         if (item.Kind == ClipKind.Image)
         {
@@ -252,6 +253,56 @@ public partial class PopupWindow
     /// <summary>The checks replace this, so they do not open a browser.</summary>
     internal Action<Uri> Browse { get; set; } = link =>
         Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+
+    // ---- Opening an item: an image or a file in its own program, a link in the browser, a text in the editor here.
+
+    /// <summary>These would run instead of being shown. One careless click must not start a program.</summary>
+    private static readonly HashSet<string> Runnable = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".com", ".scr", ".pif", ".msi", ".msix", ".appx", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+        ".hta", ".lnk", ".url", ".reg", ".cpl", ".msc", ".jar", ".py", ".pyw", ".application", ".appref-ms", ".dll",
+    };
+
+    private static bool OnlyShown(ClipItem item) =>
+        item.Files.Count > 1 || !item.IsFolder && item.Files.Any(f => Runnable.Contains(Path.GetExtension(f)));
+
+    internal static string OpenLabel(ClipItem item) => item.Kind switch
+    {
+        ClipKind.Image => "Open image",
+        ClipKind.Files => OnlyShown(item) ? "Show in folder" : item.IsFolder ? "Open folder" : "Open file",
+        _ => item.Link != null ? "Open link" : "Open text",
+    };
+
+    /// <summary>Opens a file or folder with the program Windows has for it. The checks replace it.</summary>
+    internal Action<string> Launch { get; set; } = path => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+
+    internal void OpenItem(ClipItem item)
+    {
+        if (item.Link is { } link) { OpenLink(link); return; }
+        if (item.Kind == ClipKind.Text)
+        {
+            if (CanEdit(item)) StartEditing(item);
+            else ShowToast("This text is too long to open here");
+            return;
+        }
+        string? path;
+        if (item.Kind == ClipKind.Files)
+        {
+            if (OnlyShown(item)) { ShowInFolder(item); return; }
+            path = item.Files.Find(Path.Exists);
+            if (path == null) { ShowToast("That file no longer exists"); return; }
+        }
+        else
+        {
+            // Other programs need a normal file.
+            try { path = _store.LoadImage(item) is { } png ? DraggedImages.Save(png, DateTime.Now) : null; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { path = null; }
+            if (path == null) { ShowToast("That image could not be read"); return; }
+        }
+        try { Launch(path); }
+        catch (System.ComponentModel.Win32Exception) { ShowToast("Windows has no program to open it"); return; }
+        Hide(); // not earlier: the other window may only come to the front while this one is there
+    }
 
     private void ShowInFolder(ClipItem item)
     {

@@ -724,6 +724,7 @@ public partial class PopupWindow : Window
             case Key.Tab when (Keyboard.Modifiers & ~(ModifierKeys.Shift | ModifierKeys.Control)) == 0: // with Ctrl as in browsers
                 MoveFilter(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
                 break;
+            case Key.O when item != null && Keyboard.Modifiers == ModifierKeys.Control: OpenItem(item); break;
             case Key.E when item != null && CanEdit(item) && Keyboard.Modifiers == ModifierKeys.Control: StartEditing(item); break;
             case Key.H when item?.Kind == ClipKind.Text && Keyboard.Modifiers == ModifierKeys.Control: ToggleHidden(item); break;
             case Key.P when item != null && Keyboard.Modifiers == ModifierKeys.Control: _store.TogglePin(item); break;
@@ -895,6 +896,11 @@ public partial class PopupWindow : Window
         if (((Button)sender).DataContext is ClipRow row) _store.TogglePin(row.Item);
     }
 
+    private void OnOpenClick(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).DataContext is ClipRow row) OpenItem(row.Item);
+    }
+
     private void OnDeleteClick(object sender, RoutedEventArgs e)
     {
         if (((Button)sender).DataContext is ClipRow row) Delete(row.Item);
@@ -955,6 +961,7 @@ public sealed class ClipRow(ClipItem item, string query = "", SharpThumbnails? t
     public Brush KindInk => SystemParameters.HighContrast ? SystemColors.HighlightTextBrush : new SolidColorBrush(Palette.TextOn(KindColours.Current.Area(_kind)));
     /// <summary>The heading above it when the list is grouped by day.</summary>
     public string Day { get; } = item.NameRank(query) < 2 ? "By name" : Look.DayOf(item.LastUsedUtc.ToLocalTime(), DateTime.Now);
+    public string OpenLabel => PopupWindow.OpenLabel(item);
     public string PinGlyph => item.Pinned ? "\uE841" : "\uE718";
     public string PinLabel => item.Pinned ? "Unpin" : "Pin";
 
