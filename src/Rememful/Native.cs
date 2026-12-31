@@ -188,6 +188,14 @@ internal static class Native
         DeleteObject(region);
     }
 
+    /// <summary>A window that stays out of Alt+Tab and never takes the focus, not even when it is clicked.</summary>
+    public static void MakeCard(nint window)
+    {
+        const int GWL_EXSTYLE = -20, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
+        SetWindowLong(window, GWL_EXSTYLE, GetWindowLong(window, GWL_EXSTYLE) | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
+        RoundCorners(window);
+    }
+
     public static void RoundCorners(nint window)
     {
         int round = 2;

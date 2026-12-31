@@ -339,6 +339,9 @@
                             <Border x:Name="RowFade" CornerRadius="4" Margin="-28,0,0,0" Visibility="Collapsed"
                                     Background="{DynamicResource RowButtonsBack}" />
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                                <Button x:Name="KeepButton" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        FontSize="12" Content="&#xE70B;"
+                                        ToolTip="Keep on screen" AutomationProperties.Name="Keep on screen" Click="OnKeepClick" Visibility="Collapsed" />
                                 <Button x:Name="OpenButton" Style="{StaticResource IconButton}" Width="28" Height="28"
                                         FontSize="12" Content="&#xE8A7;"
                                         ToolTip="{Binding OpenLabel}" AutomationProperties.Name="{Binding OpenLabel}" Click="OnOpenClick" Visibility="Collapsed" />
@@ -359,6 +362,7 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                             <Setter TargetName="RowFade" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="KeepButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="OpenButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />
@@ -369,6 +373,7 @@
                             <Setter TargetName="Ink" Property="Opacity" Value="{DynamicResource InkOpacity}" />
                             <Setter TargetName="ChosenTile" Property="Opacity" Value="{DynamicResource TileChosen}" />
                             <Setter TargetName="Ring" Property="BorderThickness" Value="{DynamicResource TileRing}" />
+                            <Setter TargetName="KeepButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="OpenButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="DeleteButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />
@@ -377,6 +382,9 @@
                             <Setter TargetName="TitleLine" Property="Margin" Value="0,0,34,0" />
                             <Setter TargetName="PinButton" Property="Visibility" Value="Visible" />
                             <Setter TargetName="PinButton" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding CanKeep}" Value="False">
+                            <Setter TargetName="KeepButton" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>

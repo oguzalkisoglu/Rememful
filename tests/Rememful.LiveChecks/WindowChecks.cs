@@ -74,6 +74,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await HidesSecretsAsync();
         await MenuAndUndoAsync();
         await OpensAsync();
+        await KeepsOnScreenAsync();
         await LongLinksAsync();
         OpensInTheCentre();
         DragsOut();
@@ -1043,9 +1044,9 @@ internal sealed class WindowChecks(string dir, bool onScreen)
     private async Task MenuAndUndoAsync()
     {
         string Menu(ClipItem item) => string.Join(", ", _list.BuildMenu(item).Items.OfType<MenuItem>().Where(m => m.IsEnabled).Select(m => m.Header));
-        Check.Same("Copy, Open, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
-        Check.Same("Copy, Edit…, Open link, Show QR code, Pin, Name…, Hide content, Pick several, Delete", Menu(_link), "the menu of a link");
-        Check.Same("Copy, Copy as, Edit…, Pin, Name…, Hide content, Pick several, Delete", Menu(_long), "the menu of a text");
+        Check.Same("Copy, Open, Keep on screen, Copy text from image, Pin, Name…, Delete", Menu(_image), "the menu of an image");
+        Check.Same("Copy, Edit…, Open link, Show QR code, Keep on screen, Pin, Name…, Hide content, Pick several, Delete", Menu(_link), "the menu of a link");
+        Check.Same("Copy, Copy as, Edit…, Keep on screen, Pin, Name…, Hide content, Pick several, Delete", Menu(_long), "the menu of a text");
 
         var order = _store.Items.ToList();
         var asked = new List<string>();
@@ -1110,6 +1111,51 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         foreach (var item in new[] { file, runs, folder }) _store.Remove(item);
         _list.PasteRequested -= Note;
         (_list.Launch, _list.Browse) = (launch, browse);
+        await Task.Delay(100);
+    }
+
+    private async Task KeepsOnScreenAsync()
+    {
+        var cards = _list.Cards;
+        if (!onScreen) cards.Preparing = Screen.MakeInvisible;
+        uint before = Screen.ForegroundProcess();
+        _list.Show();
+        await _list.KeepOnScreenAsync(_image);
+        Check.That(cards.Open.Count == 1 && !_list.IsVisible, "an image stays on the screen when the list goes");
+        _list.Show();
+        await _list.KeepOnScreenAsync(_long);
+        _list.Show();
+        await _list.KeepOnScreenAsync(_image);
+        Check.Same(2, cards.Open.Count, "each item has only one card");
+        var (image, text) = (cards.Open[0], cards.Open[1]);
+        Check.That(image.Topmost && !image.ShowInTaskbar && !image.Bounds.IntersectsWith(text.Bounds) && Screen.ForegroundProcess() == before, "the cards lie in front, beside each other, and take no focus");
+        Check.Same(new Int32Rect((int)image.Bounds.X, (int)image.Bounds.Y, (int)image.Bounds.Width, (int)image.Bounds.Height), Screen.BoundsOf(Screen.HandleOf(image)), "a card is where it says");
+
+        var was = image.Bounds;
+        image.Grip(new Point(was.X + 10, was.Y + 10));
+        image.DragTo(new Point(was.X - 90, was.Y + 60));
+        Check.Same(new Rect(was.X - 100, was.Y + 50, was.Width, was.Height), image.Bounds, "a card follows the mouse");
+        image.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.LostMouseCaptureEvent });
+        image.DragTo(new Point(0, 0));
+        Check.That(image.Bounds.X == was.X - 100, "and stays where it is let go");
+
+        was = image.Bounds;
+        var middle = new Point(was.X + was.Width / 2, was.Y + was.Height / 2);
+        image.Resize(1.3, middle);
+        var now = image.Bounds;
+        Check.That(now.Width > was.Width * 1.2 && Math.Abs(now.Width / now.Height - was.Width / was.Height) < 0.05
+            && Math.Abs(now.X + now.Width / 2 - middle.X) <= 1.5, "the wheel makes it larger around the mouse, in the same shape");
+        image.Resize(1000, null);
+        var area = Native.WorkAreaOf(Screen.HandleOf(image));
+        Check.That(image.Bounds.Width <= area.Width && image.Bounds.Height <= area.Height, "but never larger than the screen");
+        image.Resize(0.0001, null);
+        Check.That(Math.Max(image.Bounds.Width, image.Bounds.Height) >= 60, "nor too small to be found");
+
+        Inside(image).OfType<Button>().Single().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check.That(cards.Open.Count == 1 && cards.Open[0] == text, "its button closes it");
+        cards.CloseAll();
+        Check.Same(0, cards.Open.Count, "nothing is left of them");
+        _list.Show();
         await Task.Delay(100);
     }
 

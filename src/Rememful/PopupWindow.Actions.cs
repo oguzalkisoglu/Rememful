@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -61,6 +62,7 @@ public partial class PopupWindow
         if (item.Link is { AbsoluteUri.Length: <= QrCard.MaxLength }) Add("Show QR code", "\uED14", "",
             () => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ShowQrCode(item))); // once the menu is gone
         if (item.Kind == ClipKind.Image || item.Kind == ClipKind.Files && !OnlyShown(item)) Add("Open", "\uE8A7", "Ctrl+O", () => OpenItem(item));
+        if (CanKeep(item, _settings.HideSecrets)) Add("Keep on screen", "\uE70B", "Ctrl+K", () => _ = KeepOnScreenAsync(item));
         if (item.Kind == ClipKind.Files) Add("Show in folder", "\uE838", "", () => ShowInFolder(item));
         if (item.Kind == ClipKind.Image)
         {
@@ -253,6 +255,27 @@ public partial class PopupWindow
     /// <summary>The checks replace this, so they do not open a browser.</summary>
     internal Action<Uri> Browse { get; set; } = link =>
         Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+
+    // ---- Keeping an item on the screen, see ScreenCards
+
+    internal ScreenCards Cards { get; } = new();
+
+    /// <summary>What is covered in the list must not end up in plain sight. The user can show its content first.</summary>
+    internal static bool CanKeep(ClipItem item, bool hideSecrets) => item.Kind == ClipKind.Image || item.Kind == ClipKind.Text && !item.IsCovered(hideSecrets);
+
+    internal async Task KeepOnScreenAsync(ClipItem item)
+    {
+        if (!CanKeep(item, _settings.HideSecrets))
+        {
+            ShowToast(item.Kind == ClipKind.Files ? "Only texts and images can stay on the screen" : "Show its content first (Ctrl+H)");
+            return;
+        }
+        var png = item.Kind == ClipKind.Image ? _store.LoadImage(item) : null;
+        bool kept = (png != null || item.Kind == ClipKind.Text)
+            && await Cards.KeepAsync(item, png, FontFamily, _settings.TextSize * Zoom, new WindowInteropHelper(this).Handle);
+        if (kept) Hide();
+        else ShowToast("That image could not be read");
+    }
 
     // ---- Opening an item: an image or a file in its own program, a link in the browser, a text in the editor here.
 

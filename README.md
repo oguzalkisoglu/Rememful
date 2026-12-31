@@ -19,6 +19,7 @@ files you copy, and lets you search them and paste them again.
 - **Names:** call an item "address", and typing that finds it first.
 - **Several at once:** pick a few items and paste them together.
 - **Drag and drop:** drag an image, a file or a text from the list straight into another program.
+- **Keeps things in sight:** put a text or an image on the screen as a small card that stays in front of all windows.
 - **Previews:** rest the mouse on an image or a long text to see it enlarged.
 - **Pastes for you:** straight into the window you came from, also as plain text, in capitals, on one line and more.
 - **Edits before pasting:** change a word or a number first; the original stays in the list.
@@ -66,6 +67,7 @@ tray icon's tooltip shows the current ones.
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
 | Ctrl+O, or the button beside Remove | Open the item: an image or a file in its program, a link in the browser, a text in the editor |
+| Ctrl+K, or the note button | Keep a text or an image on the screen as a card |
 | Ctrl+E | Edit a text before pasting it |
 | Ctrl+H | Hide or show the content of a text |
 | Delete | Remove the item (Ctrl+Z or Undo brings it back for a few seconds) |
@@ -86,6 +88,8 @@ icon to pause recording, clear the history, or change settings.
   as you copied it. Right after copying, Ctrl+V pastes the original as always.
 - **Paste as** in the right-click menu changes a text while pasting: UPPERCASE, lowercase, Sentence case, Capitalize Each
   Word, on one line, or without extra spaces. The item in the list stays as it is.
+- **Keep on screen** makes a small card of a text or an image. Drag it anywhere, turn the mouse wheel on it to change its
+  size, and close it with the × that appears under the mouse. Cards are gone after a restart; the items stay in the list.
 - The **Open** button never starts a program or a script. It shows those in their folder instead.
 - **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
   stays as it is.
@@ -179,8 +183,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.16.1
-    git push origin main v1.16.1
+    git tag v1.17.1
+    git push origin main v1.17.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

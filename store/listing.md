@@ -54,25 +54,16 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Edit a text before pasting it
 - Paste the text out of an image
 - Card numbers, IBANs and secret keys are covered in the list
+- Keep a text or an image on the screen as a small card
 - Drag and drop into other programs
 - Links without tracking, and QR codes for your phone
 - Encrypted history that stays on your PC
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.16.0)
+### What's new in this version (for 1.17.0)
 
-• Rememful now also starts on PCs that cannot read its icon, where it closed at once without a word.
-• Its window opens whenever you start it yourself.
-• Category colours: choose one of eight sets. The icon of the chosen item now keeps the colour of its category.
-• 18 new backgrounds, 33 in all, from sky blue and forest green to honey, coffee and paper white.
-• In the settings, Save is always in sight, and the back button of your mouse saves and goes back.
-• The details of an item say how many days ago you last used it.
-• The search field is easier to see, the names of the categories are larger, the chosen one is always readable, and Ctrl+Tab switches categories.
-• Text has a colour of its own instead of grey, so a chosen text lights up like links and images do.
-• Opened from the tray icon or the Start menu, Rememful now also pastes straight into the window you used last.
-• A new button on every item opens it: images and files in their program, links in the browser, texts in the editor.
-• The settings open calmly: the colours only appear when you want to choose one.
+• Keep on screen: a new button puts a text or an image on your screen as a small card. It stays in front of all windows until you close it. Drag it anywhere, and turn the mouse wheel on it to change its size.
 
 ### Search terms
 
