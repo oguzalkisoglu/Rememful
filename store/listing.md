@@ -65,6 +65,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 ### What's new in this version (for 1.18.3)
 
 • Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes in six colours, or blur what nobody should see, then paste it. The original stays in the list.
+• Keep on screen: a button puts a text or an image on your screen as a small card. It stays in front of all windows until you close it. Drag it anywhere, and turn the mouse wheel on it to change its size.
 
 ### Search terms
 
