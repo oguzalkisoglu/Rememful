@@ -117,10 +117,14 @@ public sealed record Look
         box.Resources.Remove("ControlCornerRadius");
         if (SystemParameters.HighContrast) return;
         if (look == AppLook.Polished) box.Resources["ControlCornerRadius"] = new CornerRadius(7);
-        var back = look == AppLook.Clean ? Brushes.Transparent : glass ? SheerField(Theme.Dark)
-            : Field(ColorOf((Brush)box.FindResource("SolidBackgroundFillColorBaseBrush")), Theme.Dark);
+        bool dark = Theme.Dark;
+        Color under = ColorOf((Brush)box.FindResource("SolidBackgroundFillColorBaseBrush")), ink = dark ? Colors.White : Colors.Black;
+        Brush back = Brushes.Transparent, line = Brushes.Transparent;
+        // Clearly a place to type in: a stronger area than the key caps have, and a thin outline.
+        if (look != AppLook.Clean) (back, line) = glass ? (Sheer(ink, dark ? 0.16 : 0.1), Sheer(ink, dark ? 0.34 : 0.32))
+            : (Field(under, dark, 0.1), Field(under, dark, 0.32));
         foreach (var key in FieldBacks) box.Resources[key] = back;
-        foreach (var key in FieldLines) box.Resources[key] = Brushes.Transparent;
+        foreach (var key in FieldLines) box.Resources[key] = line;
     }
 
     /// <summary>Behind the highlighted row: as much of the theme's colour as the text on it allows.</summary>
@@ -151,9 +155,9 @@ public sealed record Look
         return brush;
     }
 
-    private static SolidColorBrush Field(Color background, bool dark)
+    private static SolidColorBrush Field(Color background, bool dark, double amount = 0.055)
     {
-        var brush = new SolidColorBrush(Theme.Mix(background, dark ? Colors.White : Colors.Black, 0.055));
+        var brush = new SolidColorBrush(Theme.Mix(background, dark ? Colors.White : Colors.Black, amount));
         brush.Freeze();
         return brush;
     }

@@ -90,12 +90,12 @@
             <Setter Property="Focusable" Value="False" />
             <Setter Property="GroupName" Value="Filter" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Margin" Value="0,0,5,0" />
             <Setter Property="Foreground" Value="{DynamicResource FilterText}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Back" CornerRadius="{DynamicResource FilterCorner}" Padding="10,0,10,1" Height="28"
+                        <Border x:Name="Back" CornerRadius="{DynamicResource FilterCorner}" Padding="9,0,9,1" Height="28"
                                 BorderThickness="{DynamicResource FilterLine}"
                                 Background="{DynamicResource FilterBack}" BorderBrush="{DynamicResource FilterStroke}">
                             <ContentPresenter VerticalAlignment="Center" />
@@ -181,7 +181,7 @@
         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
         <Grid>
         <Canvas><Border x:Name="FilterGlow" CornerRadius="{DynamicResource FilterCorner}" Background="{DynamicResource FilterGlow}" /></Canvas>
-        <StackPanel x:Name="Filters" Orientation="Horizontal" Margin="0,0,-6,0"
+        <StackPanel x:Name="Filters" Orientation="Horizontal" Margin="0,0,-5,0"
                     RadioButton.Checked="OnFilterChanged">
             <RadioButton Style="{StaticResource FilterTab}" Content="All" />
             <RadioButton Style="{StaticResource FilterTab}" Content="Text" />
