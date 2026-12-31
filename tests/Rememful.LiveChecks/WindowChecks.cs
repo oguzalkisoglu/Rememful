@@ -32,7 +32,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _link = _store.Add(ClipItem.FromText("https://example.com/"));
         _long = _store.Add(ClipItem.FromText("first line\nsecond line\n" + string.Concat(Enumerable.Repeat("long text ", 80))));
         _image = _store.Add(image, png);
-        _list = new PopupWindow(_store, new Settings(), new HoldToChoose(_ => _held, _ => _keyHeld))
+        _list = new PopupWindow(_store, new Settings(), new HoldToChoose(keys => keys == ModifierKeys.Shift ? _shift : _held, _ => _keyHeld))
         {
             ShowActivated = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
@@ -368,7 +368,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.LookChosen -= Count;
     }
 
-    private volatile bool _held, _keyHeld;
+    private volatile bool _held, _keyHeld, _shift;
 
     /// <summary>Without real keys: the list is told that they were pressed, and whether they are still held.</summary>
     private async Task PastesWhenLetGoAsync()
@@ -443,6 +443,39 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.That(ran && list.SelectedIndex == stopped && pasted.Count == 0, $"keeping both keys down runs down the list, and it stops with the letter ({stopped})");
         await LetGo();
         Check.That(pasted.Count == 1 && pasted[0] == At(stopped), "letting go of the other key then pastes");
+
+        // Tab and Esc, as the key catcher passes them on.
+        var filters = ((Panel)_list.FindName("Filters")).Children.OfType<RadioButton>().ToList();
+        int Filter() => filters.FindIndex(f => f.IsChecked == true);
+        async Task<bool> Take(Key key) { bool taken = _list.Hold.TakeKey(key); await Task.Delay(60); return taken; }
+        const Key tab = System.Windows.Input.Key.Tab;
+        pasted.Clear();
+        Press();
+        Check.That(await Take(tab) && Filter() == 1 && list.SelectedIndex == 0, "Tab while holding goes to the next category, at its first item");
+        Check.That(Again() && list.SelectedIndex == 1 && list.Items.Cast<ClipRow>().All(r => r.Item.Kind == ClipKind.Text), "the next press moves down inside it");
+        var chosen = At(1);
+        await LetGo();
+        Check.That(pasted.Count == 1 && pasted[0] == chosen, "letting go pastes from that category");
+
+        pasted.Clear();
+        Press();
+        var seen = new List<int>();
+        bool stayed = true;
+        for (int i = 0; i < filters.Count; i++) { await Take(tab); seen.Add(Filter()); stayed &= Again(); }
+        Check.That(stayed && seen.SequenceEqual([.. Enumerable.Range(1, filters.Count - 1), 0]), "Tab goes through all categories, also empty ones");
+        _shift = true;
+        await Take(tab);
+        _shift = false;
+        Check.Same(filters.Count - 1, Filter(), "with Shift it goes back");
+        Check.That(!_list.Hold.TakeKey(System.Windows.Input.Key.B), "other keys are left alone");
+        while (Filter() != 0) await Take(tab);
+        await Take(System.Windows.Input.Key.Escape);
+        await LetGo();
+        Check.That(!_list.IsVisible && pasted.Count == 0, "Esc closes the list and pastes nothing");
+        Check.That(!_list.Hold.TakeKey(tab), "afterwards Tab belongs to Windows again");
+        _list.Prepare();
+        _list.Show();
+        await Task.Delay(200);
         _list.PasteRequested -= Paste;
     }
 

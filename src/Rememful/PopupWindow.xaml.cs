@@ -41,7 +41,7 @@ public partial class PopupWindow : Window
 
     internal PopupWindow(HistoryStore store, Settings settings, HoldToChoose? hold = null)
     {
-        Hold = hold ?? new(Native.IsAnyDown, Native.IsDown);
+        Hold = hold ?? new(Native.IsAnyDown, Native.IsDown, take => new KeyCatcher(take));
         InitializeComponent();
         _store = store;
         _thumbnails = new SharpThumbnails(store);
@@ -89,6 +89,13 @@ public partial class PopupWindow : Window
             if (!IsVisible) Hold.Cancel();
         };
         Hold.LetGo += PasteHeld;
+        Hold.CloseWanted += Hide;
+        Hold.CategoryWanted += step =>
+        {
+            if (!CanChoose) { Hold.Cancel(); return; }
+            StopHover();
+            MoveFilter(step);
+        };
         Hold.RunOn += () => { if (CanChoose) MoveDown(); else Hold.Cancel(); };
         PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
         PreviewMouseDown += (_, _) => { StopScrolling(); Hold.Cancel(); };
@@ -761,7 +768,8 @@ public partial class PopupWindow : Window
 
     internal HoldToChoose Hold { get; }
 
-    private bool CanChoose => IsVisible && List.Items.Count > 0 && !SettingsOpen && !TourOpen && !EditorOpen && !Qr.IsOpen
+    /// <summary>Also in an empty category: the next one may have items.</summary>
+    internal bool CanChoose => IsVisible && !SettingsOpen && !TourOpen && !EditorOpen && !Qr.IsOpen
         && !_clearing && _naming == null && _picked.Count == 0;
 
     /// <summary>Returns false if the keys should close the list as usual.</summary>

@@ -37,7 +37,7 @@ public sealed class HotkeyRecorder
     {
         if (settings.HotkeyModifiers == ModifierKeys.None) return ClickHint;
         string held = Settings.DescribeHotkey(settings.HotkeyModifiers, Key.None), key = Settings.DescribeHotkey(ModifierKeys.None, settings.HotkeyKey);
-        return $"Hold {held} and press {key} again to move down. Let go to paste. {ClickHint}.";
+        return $"Hold {held} and press {key} again to move down, or Tab for the next category. Let go to paste. {ClickHint}.";
     }
 
     public void Load(Settings settings)

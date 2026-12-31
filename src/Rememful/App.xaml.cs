@@ -118,6 +118,7 @@ public partial class App : Application
             {
                 _popup.Hold.Begin(_settings.HotkeyModifiers, _settings.HotkeyKey);
                 _popup.Open(_lastWindow.Get());
+                if (!_popup.CanChoose) _popup.Hold.Cancel(); // the settings were still open
             }
         };
         RegisterStartupHotkey();
