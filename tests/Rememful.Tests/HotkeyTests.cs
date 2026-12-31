@@ -23,3 +23,12 @@ public class HotkeyTests
         Assert.Equal(allowed, Settings.HotkeyProblem(modifiers, key) == null);
     }
 }
+
+public class HotkeyHintTests
+{
+    [Theory]
+    [InlineData(ModifierKeys.Alt, Key.V, "Hold Alt and press V again to move down. Let go to paste. Click the button to change them.")]
+    [InlineData(ModifierKeys.None, Key.F9, "Click the button to change them")] // nothing to hold
+    public void Says_how_to_hold(ModifierKeys modifiers, Key key, string hint) =>
+        Assert.Equal(hint, HotkeyRecorder.HintFor(new Settings { HotkeyModifiers = modifiers, HotkeyKey = key }));
+}

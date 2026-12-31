@@ -22,6 +22,7 @@ files you copy, and lets you search them and paste them again.
 - **Keeps things in sight:** put a text or an image on the screen as a small card that stays in front of all windows.
 - **Previews:** rest the mouse on an image or a long text to see it enlarged.
 - **Pastes for you:** straight into the window you came from, also as plain text, in capitals, on one line and more.
+- **Hold and let go:** hold Alt and press V again to move down the list, as with Alt+Tab. Let go to paste.
 - **Edits before pasting:** change a word or a number first; the original stays in the list.
 - **Draws on images:** add an arrow or a box to a screenshot, or blur what nobody should see, then paste it.
 - **Clean links:** the tracking parts of a link, such as `utm_source`, are left out when you paste it.
@@ -58,6 +59,7 @@ tray icon's tooltip shows the current ones.
 
 | Key | Action |
 | --- | --- |
+| Hold Alt, press V again | Move down one item; letting go of Alt pastes it |
 | Type | Search |
 | Up / Down, or move the mouse | Choose an item |
 | Page Up / Page Down | Jump six items |
@@ -187,8 +189,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.18.4
-    git push origin main v1.18.4
+    git tag v1.19.1
+    git push origin main v1.19.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

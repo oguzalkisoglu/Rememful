@@ -77,7 +77,7 @@ internal sealed class AppChecks(string exe, string dir)
         // Windows only lets a program take the focus after user input. F24 is our own hotkey, so nobody else sees it.
         using (var keys = new MessageWindow())
         {
-            keys.HotkeyPressed += () => target.Activate();
+            keys.HotkeyPressed += _ => target.Activate();
             if (keys.SetHotkey(ModifierKeys.None, Key.F24)) await Screen.PressAsync(0x87);
             await Check.Until(() => Screen.ForegroundProcess() == Environment.ProcessId, 1500);
         }

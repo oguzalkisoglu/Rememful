@@ -32,7 +32,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _link = _store.Add(ClipItem.FromText("https://example.com/"));
         _long = _store.Add(ClipItem.FromText("first line\nsecond line\n" + string.Concat(Enumerable.Repeat("long text ", 80))));
         _image = _store.Add(image, png);
-        _list = new PopupWindow(_store, new Settings())
+        _list = new PopupWindow(_store, new Settings(), new HoldToChoose(_ => _held))
         {
             ShowActivated = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
@@ -64,6 +64,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await GlassAsync();
         await BackgroundsAsync();
         await KindColoursAsync();
+        await PastesWhenLetGoAsync();
         BackButtonOfTheMouseSaves();
         ChoosesWhenUnusedItemsGo();
         await PreviewAsync();
@@ -365,6 +366,71 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.ChangeGlass(100, true);
         _list.ShowSettings(false);
         _list.LookChosen -= Count;
+    }
+
+    private volatile bool _held;
+
+    /// <summary>Without real keys: the list is told that they were pressed, and whether they are still held.</summary>
+    private async Task PastesWhenLetGoAsync()
+    {
+        var list = (ListBox)_list.FindName("List");
+        var pasted = new List<ClipItem>();
+        void Paste(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted.AddRange(items);
+        _list.PasteRequested += Paste;
+        ClipItem At(int index) => ((ClipRow)list.Items[index]).Item;
+        void Press() { _held = true; _list.Hold.Begin(ModifierKeys.Alt); _list.Prepare(); }
+        bool Again() => _list.MoveDownWhileHeld(Environment.TickCount);
+        async Task LetGo() { _held = false; await Task.Delay(200); }
+        void Key(Key key) => _list.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(_list)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+
+        Press();
+        await LetGo();
+        Check.That(pasted.Count == 0 && !Again(), "a single press only opens the list, and the next one closes it");
+
+        Press();
+        Check.That(Again() && list.SelectedIndex == 1 && Again() && list.SelectedIndex == 2, "each further press while holding moves one item down");
+        await Task.Delay(200);
+        Check.That(pasted.Count == 0, "nothing is pasted while the keys are held");
+        await LetGo();
+        Check.That(pasted.Count == 1 && pasted[0] == At(2), "letting go pastes the chosen item, once");
+
+        pasted.Clear();
+        Press();
+        for (int i = 0; i < list.Items.Count + 3; i++) Again();
+        Check.Same(list.Items.Count - 1, list.SelectedIndex, "it stops at the last item");
+        Key(System.Windows.Input.Key.Up);
+        await LetGo();
+        Check.That(pasted.Count == 1 && pasted[0] == At(list.Items.Count - 2), "the arrows work while holding too");
+
+        pasted.Clear();
+        Press();
+        Again();
+        Key(System.Windows.Input.Key.F9);
+        await LetGo();
+        Check.That(pasted.Count == 0, "after another key, letting go does not paste");
+
+        Press();
+        int second = Environment.TickCount;
+        _held = false;
+        Thread.Sleep(100); // the list is still busy opening
+        bool moved = _list.MoveDownWhileHeld(second);
+        await Task.Delay(200);
+        Check.That(moved && pasted.Count == 1, "pressing twice and letting go works even before the list is ready");
+
+        pasted.Clear();
+        Press();
+        _held = false;
+        Thread.Sleep(100);
+        Check.That(!Again(), "letting go in between counts, so a quick second press closes the list");
+        await Task.Delay(200);
+
+        Press();
+        _list.ShowSettings(true);
+        Check.That(!Again(), "it does not work in the settings");
+        await LetGo();
+        _list.ShowSettings(false);
+        Check.Same(0, pasted.Count, "and pastes nothing from there");
+        _list.PasteRequested -= Paste;
     }
 
     private void BackButtonOfTheMouseSaves()

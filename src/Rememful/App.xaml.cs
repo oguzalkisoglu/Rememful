@@ -107,11 +107,18 @@ public partial class App : Application
             try { await CaptureAsync(); }
             catch (Exception ex) { Notify($"The last copied item could not be recorded: {ex.Message}"); }
         };
-        _messages.HotkeyPressed += () =>
+        _messages.HotkeyPressed += time =>
         {
             if (_popup.TourOpen && _popup.IsActive) _popup.Tour.KeysPressed();
-            else if (_popup.IsVisible && _popup.IsActive) _popup.Hide();
-            else _popup.Open(_lastWindow.Get());
+            else if (_popup.IsVisible && _popup.IsActive)
+            {
+                if (!_popup.MoveDownWhileHeld(time)) _popup.Hide();
+            }
+            else
+            {
+                _popup.Hold.Begin(_settings.HotkeyModifiers);
+                _popup.Open(_lastWindow.Get());
+            }
         };
         RegisterStartupHotkey();
         if (_settings.TourSeen == false) _popup.OpenTour(); // not earlier: it shows the keys

@@ -39,8 +39,9 @@ public partial class PopupWindow : Window
     /// <summary>The user dragged the window to another size; it is already in the settings object.</summary>
     public event Action? SizeChosen;
 
-    public PopupWindow(HistoryStore store, Settings settings)
+    internal PopupWindow(HistoryStore store, Settings settings, HoldToChoose? hold = null)
     {
+        Hold = hold ?? new(Native.IsAnyDown);
         InitializeComponent();
         _store = store;
         _thumbnails = new SharpThumbnails(store);
@@ -81,9 +82,15 @@ public partial class PopupWindow : Window
             if (IsVisible) Refresh(); // the icon colours differ in dark and light mode
         };
         _hoverTimer.Tick += async (_, _) => await EnlargeHoveredAsync();
-        IsVisibleChanged += (_, _) => { StopHover(animate: false); Qr.Close(); };
+        IsVisibleChanged += (_, _) =>
+        {
+            StopHover(animate: false);
+            Qr.Close();
+            if (!IsVisible) Hold.Cancel();
+        };
+        Hold.LetGo += PasteHeld;
         PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
-        PreviewMouseDown += (_, _) => StopScrolling();
+        PreviewMouseDown += (_, _) => { StopScrolling(); Hold.Cancel(); };
         PreviewMouseUp += (_, e) =>
         {
             // The back button of the mouse. An open list of choices has captured the mouse and only closes.
@@ -660,6 +667,11 @@ public partial class PopupWindow : Window
     {
         base.OnPreviewKeyDown(e);
         StopHover();
+        if (Hold.IsChoosing && HandleWhileHeld(e.Key == Key.System ? e.SystemKey : e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
         if (Qr.IsOpen)
         {
             Qr.Close();
@@ -742,6 +754,40 @@ public partial class PopupWindow : Window
             case Key.Apps when item != null: OpenMenu(item, atMouse: false); break;
             default: e.Handled = false; break;
         }
+    }
+
+    // ---- Holding Alt and pressing the other key again, see HoldToChoose
+
+    internal HoldToChoose Hold { get; }
+
+    private bool CanChoose => IsVisible && List.Items.Count > 0 && !SettingsOpen && !TourOpen && !EditorOpen && !Qr.IsOpen
+        && !_clearing && _naming == null && _picked.Count == 0;
+
+    /// <summary>Returns false if the keys should close the list as usual.</summary>
+    internal bool MoveDownWhileHeld(int time)
+    {
+        if (!CanChoose || !Hold.PressAgain(time)) return false;
+        StopHover();
+        Select(List.SelectedIndex + 1);
+        return true;
+    }
+
+    private void PasteHeld()
+    {
+        if (CanChoose && List.SelectedItem is ClipRow row) PasteRequested?.Invoke([row.Item], false, _pasteTarget);
+    }
+
+    /// <summary>The arrows work meanwhile too. Any other key means that the user wants something else.</summary>
+    private bool HandleWhileHeld(Key key)
+    {
+        if (key is Key.Up or Key.Down)
+        {
+            Select(List.SelectedIndex + (key == Key.Down ? 1 : -1));
+            return true;
+        }
+        bool isHeld = key is Key.LeftAlt or Key.RightAlt or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin;
+        if (!isHeld && key != _settings.HotkeyKey) Hold.Cancel();
+        return false;
     }
 
     private void Resize(int scale)

@@ -13,7 +13,8 @@ public sealed class MessageWindow : IDisposable
     private readonly HwndSource _source;
 
     public event Action? ClipboardChanged;
-    public event Action? HotkeyPressed;
+    /// <summary>With the time of the press, in the milliseconds of <see cref="Environment.TickCount"/>.</summary>
+    public event Action<int>? HotkeyPressed;
 
     public MessageWindow()
     {
@@ -36,7 +37,7 @@ public sealed class MessageWindow : IDisposable
     private nint OnMessage(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
         if (msg == WM_CLIPBOARDUPDATE) ClipboardChanged?.Invoke();
-        else if (msg == WM_HOTKEY) HotkeyPressed?.Invoke();
+        else if (msg == WM_HOTKEY) HotkeyPressed?.Invoke(Native.GetMessageTime());
         return 0;
     }
 
@@ -118,6 +119,13 @@ internal static class Native
         var inputs = modifiers.Where(k => GetAsyncKeyState(k) < 0).Select(k => KeyInput(k, up: true)).ToList();
         inputs.AddRange([KeyInput(control, false), KeyInput(v, false), KeyInput(v, true), KeyInput(control, true)]);
         return SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>()) == inputs.Count;
+    }
+
+    /// <summary>Whether the user holds down at least one of these.</summary>
+    public static bool IsAnyDown(ModifierKeys modifiers)
+    {
+        bool Down(ModifierKeys modifier, params int[] keys) => modifiers.HasFlag(modifier) && keys.Any(k => GetAsyncKeyState(k) < 0);
+        return Down(ModifierKeys.Alt, 0x12) || Down(ModifierKeys.Control, 0x11) || Down(ModifierKeys.Shift, 0x10) || Down(ModifierKeys.Windows, 0x5B, 0x5C);
     }
 
     private static INPUT KeyInput(ushort key, bool up) =>
@@ -277,6 +285,7 @@ internal static class Native
     [StructLayout(LayoutKind.Sequential)] private struct LASTINPUTINFO { public uint cbSize, dwTime; }
     [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
     [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")] private static extern uint MapVirtualKey(uint code, uint type);
+    [DllImport("user32.dll")] public static extern int GetMessageTime();
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);

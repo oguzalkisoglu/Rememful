@@ -11,26 +11,40 @@ public sealed class HotkeyRecorder
     private readonly Button _button;
     private readonly TextBlock _hint;
     private readonly SettingsPage _page;
+    private readonly bool _explains;
     private Settings _settings = new();
     private (ModifierKeys Modifiers, Key Key)? _pressed;
 
-    /// <summary>The page knows how to try keys, and tells the app about new ones.</summary>
-    public HotkeyRecorder(Button button, TextBlock hint, SettingsPage page)
+    /// <summary>The page knows how to try keys, and tells the app about new ones. With room for it, the hint explains how to hold them.</summary>
+    public HotkeyRecorder(Button button, TextBlock hint, SettingsPage page, bool explains = false)
     {
-        (_button, _hint, _page) = (button, hint, page);
+        (_button, _hint, _page, _explains) = (button, hint, page, explains);
         button.Click += OnClick;
         button.PreviewKeyDown += OnKeyDown;
         button.PreviewKeyUp += OnKeyUp;
-        button.LostKeyboardFocus += (_, _) => { if (IsRecording) Stop(ClickHint); };
+        button.LostKeyboardFocus += (_, _) => { if (IsRecording) { Stop(""); ShowUsualHint(); } };
     }
 
     public bool IsRecording { get; private set; }
+
+    private void ShowUsualHint()
+    {
+        _hint.Text = _explains ? HintFor(_settings) : ClickHint;
+        _button.ToolTip = _settings.HotkeyModifiers == ModifierKeys.None ? null : HintFor(_settings);
+    }
+
+    internal static string HintFor(Settings settings)
+    {
+        if (settings.HotkeyModifiers == ModifierKeys.None) return ClickHint;
+        string held = Settings.DescribeHotkey(settings.HotkeyModifiers, Key.None), key = Settings.DescribeHotkey(ModifierKeys.None, settings.HotkeyKey);
+        return $"Hold {held} and press {key} again to move down. Let go to paste. {ClickHint}.";
+    }
 
     public void Load(Settings settings)
     {
         _settings = settings;
         _button.Content = settings.HotkeyText;
-        _hint.Text = ClickHint;
+        ShowUsualHint();
     }
 
     private void OnClick(object sender, RoutedEventArgs e)
@@ -50,7 +64,7 @@ public sealed class HotkeyRecorder
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var modifiers = Keyboard.Modifiers;
         if (Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin)) modifiers |= ModifierKeys.Windows;
-        if (key == Key.Escape && modifiers == ModifierKeys.None) { Stop(ClickHint); return; }
+        if (key == Key.Escape && modifiers == ModifierKeys.None) { Stop(""); ShowUsualHint(); return; }
         bool onlyModifier = key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift
             or Key.LWin or Key.RWin or Key.ImeProcessed or Key.DeadCharProcessed;
         _pressed = onlyModifier ? null : (modifiers, key);
@@ -80,6 +94,7 @@ public sealed class HotkeyRecorder
         }
         (_settings.HotkeyModifiers, _settings.HotkeyKey) = (modifiers, key);
         _page.UseNewHotkey();
+        ShowUsualHint(); // for the tooltip
         Stop($"Done. {text} opens the list from now on.");
     }
 

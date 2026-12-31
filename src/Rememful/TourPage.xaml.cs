@@ -48,7 +48,7 @@ public partial class TourPage : UserControl
     internal void Attach(Settings settings, SettingsPage page, ListBox list)
     {
         (_settings, _page) = (settings, page);
-        Recorder = new HotkeyRecorder(KeysButton, KeysHint, page);
+        Recorder = new HotkeyRecorder(KeysButton, KeysHint, page, explains: true);
         (Sample.ItemTemplate, Sample.ItemContainerStyle) = (list.ItemTemplate, list.ItemContainerStyle);
         foreach (var (name, color) in Palette.Ready)
         {
