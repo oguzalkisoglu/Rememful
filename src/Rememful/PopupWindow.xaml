@@ -89,6 +89,7 @@
         <Style x:Key="FilterTab" TargetType="RadioButton">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="GroupName" Value="Filter" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="Foreground" Value="{DynamicResource FilterText}" />
             <Setter Property="Template">
