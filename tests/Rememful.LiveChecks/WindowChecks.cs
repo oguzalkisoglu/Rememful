@@ -1128,6 +1128,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Check.Same(2, cards.Open.Count, "each item has only one card");
         var (image, text) = (cards.Open[0], cards.Open[1]);
         Check.That(!LastWindow.IsUsable(Screen.HandleOf(image)) && !LastWindow.IsUsable(0), "a card is never taken for the window to paste into");
+        Check.Same(Environment.ProcessPath, Native.ProgramOf(Screen.HandleOf(image)), "the program of a window is known");
         Check.That(image.Topmost && !image.ShowInTaskbar && !image.Bounds.IntersectsWith(text.Bounds) && Screen.ForegroundProcess() == before, "the cards lie in front, beside each other, and take no focus");
         Check.Same(new Int32Rect((int)image.Bounds.X, (int)image.Bounds.Y, (int)image.Bounds.Width, (int)image.Bounds.Height), Screen.BoundsOf(Screen.HandleOf(image)), "a card is where it says");
 

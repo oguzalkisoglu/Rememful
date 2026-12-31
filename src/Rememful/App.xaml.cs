@@ -209,12 +209,13 @@ public partial class App : Application
         _popup.Hide();
         if (target == 0) return;
 
+        var wait = PasteDelay.Of(target);
         // In front, and ready for keys: some programs give the focus to their text field only a moment later.
         for (int i = 0; i < 40; i++)
         {
             await Task.Delay(20);
             if (Native.GetForegroundWindow() != target || (i < 20 && !Native.HasKeyboardFocus())) continue;
-            await Task.Delay(60);
+            await Task.Delay(wait);
             if (Native.GetForegroundWindow() != target) continue;
             if (Native.SendPaste()) return;
             break;

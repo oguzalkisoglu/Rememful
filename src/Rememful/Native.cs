@@ -74,6 +74,25 @@ internal static class Native
         return GetGUIThreadInfo(0, ref info) && info.hwndFocus != 0;
     }
 
+    /// <summary>The path of the program a window belongs to; null if Windows does not tell.</summary>
+    public static string? ProgramOf(nint window)
+    {
+        const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+        GetWindowThreadProcessId(window, out uint id);
+        nint process = id == 0 ? 0 : OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, id);
+        if (process == 0) return null;
+        var path = new System.Text.StringBuilder(1024);
+        int length = path.Capacity;
+        bool known = QueryFullProcessImageName(process, 0, path, ref length);
+        CloseHandle(process);
+        return known ? path.ToString() : null;
+    }
+
+    [DllImport("kernel32.dll")] private static extern nint OpenProcess(uint access, bool inherit, uint id);
+    [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint handle);
+    [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageName(nint process, uint flags, System.Text.StringBuilder path, ref int length);
+
     /// <summary>Which kind of window it is, such as "Notepad". Not what it shows.</summary>
     public static string ClassOf(nint window)
     {
