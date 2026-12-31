@@ -116,7 +116,7 @@ public partial class App : Application
             }
             else
             {
-                _popup.Hold.Begin(_settings.HotkeyModifiers);
+                _popup.Hold.Begin(_settings.HotkeyModifiers, _settings.HotkeyKey);
                 _popup.Open(_lastWindow.Get());
             }
         };

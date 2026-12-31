@@ -63,9 +63,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.19.0)
+### What's new in this version (for 1.19.1)
 
-• Hold and let go, like Alt+Tab: hold Alt and press V to open the list, and press V again to move down. Let go of Alt and the item is pasted.
+• Hold and let go, like Alt+Tab: hold Alt and press V to open the list, and press V again to move down, or keep it pressed to run down faster and faster. Let go of Alt and the item is pasted.
 • Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes in six colours, or blur what nobody should see, then paste it. The original stays in the list.
 • Keep on screen: a button puts a text or an image on your screen as a small card. It stays in front of all windows until you close it. Drag it anywhere, and turn the mouse wheel on it to change its size.
 

@@ -59,7 +59,7 @@ tray icon's tooltip shows the current ones.
 
 | Key | Action |
 | --- | --- |
-| Hold Alt, press V again | Move down one item; letting go of Alt pastes it |
+| Hold Alt, press V again | Move down one item, or keep V pressed to run down faster and faster; letting go of Alt pastes it |
 | Type | Search |
 | Up / Down, or move the mouse | Choose an item |
 | Page Up / Page Down | Jump six items |
@@ -189,8 +189,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.19.1
-    git push origin main v1.19.1
+    git tag v1.19.2
+    git push origin main v1.19.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

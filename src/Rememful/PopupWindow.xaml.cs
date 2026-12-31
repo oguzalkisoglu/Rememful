@@ -41,7 +41,7 @@ public partial class PopupWindow : Window
 
     internal PopupWindow(HistoryStore store, Settings settings, HoldToChoose? hold = null)
     {
-        Hold = hold ?? new(Native.IsAnyDown);
+        Hold = hold ?? new(Native.IsAnyDown, Native.IsDown);
         InitializeComponent();
         _store = store;
         _thumbnails = new SharpThumbnails(store);
@@ -89,6 +89,7 @@ public partial class PopupWindow : Window
             if (!IsVisible) Hold.Cancel();
         };
         Hold.LetGo += PasteHeld;
+        Hold.RunOn += () => { if (CanChoose) MoveDown(); else Hold.Cancel(); };
         PreviewMouseWheel += (_, _) => { StopScrolling(); StopHover(); };
         PreviewMouseDown += (_, _) => { StopScrolling(); Hold.Cancel(); };
         PreviewMouseUp += (_, e) =>
@@ -767,9 +768,14 @@ public partial class PopupWindow : Window
     internal bool MoveDownWhileHeld(int time)
     {
         if (!CanChoose || !Hold.PressAgain(time)) return false;
-        StopHover();
-        Select(List.SelectedIndex + 1);
+        MoveDown();
         return true;
+    }
+
+    private void MoveDown()
+    {
+        StopHover();
+        if (List.SelectedIndex < List.Items.Count - 1) Select(List.SelectedIndex + 1);
     }
 
     private void PasteHeld()

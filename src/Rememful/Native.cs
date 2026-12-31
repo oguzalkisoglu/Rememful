@@ -121,6 +121,8 @@ internal static class Native
         return SendInput((uint)inputs.Count, inputs.ToArray(), Marshal.SizeOf<INPUT>()) == inputs.Count;
     }
 
+    public static bool IsDown(Key key) => GetAsyncKeyState(KeyInterop.VirtualKeyFromKey(key)) < 0;
+
     /// <summary>Whether the user holds down at least one of these.</summary>
     public static bool IsAnyDown(ModifierKeys modifiers)
     {

@@ -26,6 +26,15 @@ public class HotkeyTests
 
 public class HotkeyHintTests
 {
+    [Fact]
+    public void Runs_down_the_list_faster_and_faster()
+    {
+        var times = Enumerable.Range(0, 60).Select(i => HoldToChoose.StepTime(i).TotalMilliseconds).ToList();
+        Assert.Equal(200, times[0]);
+        Assert.Equal(times.OrderDescending(), times);
+        Assert.Equal(35, times[^1]); // still slow enough to see
+    }
+
     [Theory]
     [InlineData(ModifierKeys.Alt, Key.V, "Hold Alt and press V again to move down. Let go to paste. Click the button to change them.")]
     [InlineData(ModifierKeys.None, Key.F9, "Click the button to change them")] // nothing to hold

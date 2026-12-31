@@ -32,7 +32,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _link = _store.Add(ClipItem.FromText("https://example.com/"));
         _long = _store.Add(ClipItem.FromText("first line\nsecond line\n" + string.Concat(Enumerable.Repeat("long text ", 80))));
         _image = _store.Add(image, png);
-        _list = new PopupWindow(_store, new Settings(), new HoldToChoose(_ => _held))
+        _list = new PopupWindow(_store, new Settings(), new HoldToChoose(_ => _held, _ => _keyHeld))
         {
             ShowActivated = false, WindowStartupLocation = WindowStartupLocation.CenterScreen,
         };
@@ -368,7 +368,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _list.LookChosen -= Count;
     }
 
-    private volatile bool _held;
+    private volatile bool _held, _keyHeld;
 
     /// <summary>Without real keys: the list is told that they were pressed, and whether they are still held.</summary>
     private async Task PastesWhenLetGoAsync()
@@ -378,7 +378,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         void Paste(IReadOnlyList<ClipItem> items, bool plain, nint target) => pasted.AddRange(items);
         _list.PasteRequested += Paste;
         ClipItem At(int index) => ((ClipRow)list.Items[index]).Item;
-        void Press() { _held = true; _list.Hold.Begin(ModifierKeys.Alt); _list.Prepare(); }
+        void Press() { _held = true; _list.Hold.Begin(ModifierKeys.Alt, System.Windows.Input.Key.A); _list.Prepare(); }
         bool Again() => _list.MoveDownWhileHeld(Environment.TickCount);
         async Task LetGo() { _held = false; await Task.Delay(200); }
         void Key(Key key) => _list.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(_list)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
@@ -430,6 +430,19 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await LetGo();
         _list.ShowSettings(false);
         Check.Same(0, pasted.Count, "and pastes nothing from there");
+
+        _keyHeld = true;
+        Press();
+        await Task.Delay(450);
+        Check.Same(0, list.SelectedIndex, "opening the list slowly does not move");
+        bool ran = await Check.Until(() => list.SelectedIndex >= 2, 3000);
+        _keyHeld = false;
+        await Task.Delay(100);
+        int stopped = list.SelectedIndex;
+        await Task.Delay(400);
+        Check.That(ran && list.SelectedIndex == stopped && pasted.Count == 0, $"keeping both keys down runs down the list, and it stops with the letter ({stopped})");
+        await LetGo();
+        Check.That(pasted.Count == 1 && pasted[0] == At(stopped), "letting go of the other key then pastes");
         _list.PasteRequested -= Paste;
     }
 
