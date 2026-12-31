@@ -76,6 +76,10 @@ public class ThemeTests
                     foreach (bool dark in new[] { true, false })
                         AtLeast(dark ? 4.5 : 3, set.Icon(kind, dark), p.Background(dark), $"{set.Name}: {kind.Label} on {name}, dark={dark}");
             }
+            // Most items are text: a grey would make the highlighted one look as if it had no colour.
+            Color text = set.Area(ContentKind.Text);
+            int high = Math.Max(text.R, Math.Max(text.G, text.B)), low = Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(high - low >= 0.4 * high, $"{set.Name}: text is nearly grey");
             // Neighbours on the strip must differ clearly.
             foreach (var (a, b) in KindColours.Kinds.Zip(KindColours.Kinds.Skip(1)))
             {

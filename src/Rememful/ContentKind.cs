@@ -7,7 +7,7 @@ public sealed record ContentKind(string Label, string Plural, string Glyph, stri
 {
     // The glyphs exist in both Segoe Fluent Icons (Windows 11) and Segoe MDL2 Assets (Windows 10).
     public static readonly ContentKind
-        Text = new("Text", "Texts", "\uE8D2", "#CBD5E1", "#475569"),
+        Text = new("Text", "Texts", "\uE8D2", "#FF8126", "#F04E00"),
         Link = new("Link", "Links", "\uE71B", "#3D94FF", "#0A6CFF"),
         Colour = new("Colour", "Colours", "\uE790", "#FF4DFF", "#E000E0"),
         Image = new("Image", "Images", "\uEB9F", "#00FF66", "#009C3C"),
@@ -19,7 +19,7 @@ public sealed record ContentKind(string Label, string Plural, string Glyph, stri
         Archive = new("Archive", "Archives", "\uF012", "#9494FF", "#5247FF"),
         Program = new("Program", "Programs", "\uECAA", "#00FFE0", "#00948A"),
         Code = new("Code", "Code files", "\uE943", "#B0FF00", "#529400"),
-        Model = new("3D model", "3D models", "\uE7B8", "#FF8126", "#F04E00"),
+        Model = new("3D model", "3D models", "\uE7B8", "#CBD5E1", "#475569"),
         Folder = new("Folder", "Folders", "\uE8B7", "#FFE100", "#C47000"),
         File = new("File", "Files", "\uE7C3", "#CBD5E1", "#475569"),
         Hidden = new("Hidden", "Hidden", "\uE72E", "#FFC21A", "#A86200");
