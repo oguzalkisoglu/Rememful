@@ -639,6 +639,7 @@ public partial class PopupWindow : Window
         List.SelectedIndex = -1;
         Refresh();
         if (IsVisible) FitHeight(steady: true);
+        PlaceHighlightsSoon(animate: false); // from one empty filter to another, nothing else would
     }
 
     private void MoveFilter(int step)
@@ -720,8 +721,8 @@ public partial class PopupWindow : Window
             case Key.Enter when item != null && !e.IsRepeat:
                 PasteRequested?.Invoke([item], Keyboard.Modifiers == ModifierKeys.Shift, _pasteTarget);
                 break;
-            case Key.Tab when (Keyboard.Modifiers & ~ModifierKeys.Shift) == 0:
-                MoveFilter(Keyboard.Modifiers == ModifierKeys.Shift ? -1 : 1);
+            case Key.Tab when (Keyboard.Modifiers & ~(ModifierKeys.Shift | ModifierKeys.Control)) == 0: // with Ctrl as in browsers
+                MoveFilter(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
                 break;
             case Key.E when item != null && CanEdit(item) && Keyboard.Modifiers == ModifierKeys.Control: StartEditing(item); break;
             case Key.H when item?.Kind == ClipKind.Text && Keyboard.Modifiers == ModifierKeys.Control: ToggleHidden(item); break;

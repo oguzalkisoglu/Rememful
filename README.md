@@ -61,7 +61,7 @@ tray icon's tooltip shows the current ones.
 | Page Up / Page Down | Jump six items |
 | Enter or click | Paste into the window you came from |
 | Shift+Enter or Shift+click | Paste as plain text |
-| Tab | Next filter: All, Text, Links, Images, Files, Folders, Pinned |
+| Tab or Ctrl+Tab | Next filter: All, Text, Links, Images, Files, Folders, Pinned |
 | Ctrl+click or Ctrl+Space | Pick several items; Enter then pastes them together |
 | Ctrl+P | Pin or unpin |
 | Ctrl+N | Give the item a name |
@@ -177,8 +177,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.14.3
-    git push origin main v1.14.3
+    git tag v1.14.4
+    git push origin main v1.14.4
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

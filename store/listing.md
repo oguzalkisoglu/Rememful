@@ -60,7 +60,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.14.2)
+### What's new in this version (for 1.14.3)
 
 • Rememful now also starts on PCs that cannot read its icon, where it closed at once without a word.
 • Its window opens whenever you start it yourself.
@@ -68,6 +68,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 • 18 new backgrounds, 33 in all, from sky blue and forest green to honey, coffee and paper white.
 • In the settings, Save is always in sight, and the back button of your mouse saves and goes back.
 • The details of an item say how many days ago you last used it.
+• The chosen category is always readable, also when it is empty, and Ctrl+Tab switches categories.
 
 ### Search terms
 

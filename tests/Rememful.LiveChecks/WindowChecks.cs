@@ -54,6 +54,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await DetailsAsync();
         await LooksAsync();
         LinksAndFoldersHaveTheirOwnFilters();
+        await TheColourStaysBehindTheFilterAsync();
         FiltersFit();
         ShowsLastUpdate();
         await FitsItsItemsAsync();
@@ -518,6 +519,29 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         _store.Remove(folder);
         _store.Remove(file);
         filters[0].IsChecked = true;
+    }
+
+    /// <summary>Also from one empty filter to the next, where neither the selection nor the height changes.</summary>
+    private async Task TheColourStaysBehindTheFilterAsync()
+    {
+        var filters = (Panel)_list.FindName("Filters");
+        var glow = (Border)_list.FindName("FilterGlow");
+        var search = (TextBox)_list.FindName("SearchBox");
+        var wrong = new List<string>();
+        foreach (string text in new[] { "", "nothing has this" })
+        {
+            search.Text = text;
+            foreach (var filter in filters.Children.OfType<RadioButton>().Concat(filters.Children.OfType<RadioButton>().Reverse()))
+            {
+                filter.IsChecked = true;
+                await Task.Delay(200); // it slides for 130 ms
+                double off = Canvas.GetLeft(glow) - filter.TranslatePoint(new Point(), filters).X;
+                if (!glow.IsVisible || Math.Abs(off) > 1 || Math.Abs(glow.Width - filter.ActualWidth) > 1) wrong.Add($"{filter.Content} {off:0}");
+            }
+        }
+        search.Clear();
+        ShowFilter("All");
+        Check.That(wrong.Count == 0, $"the colour is always behind the chosen filter {string.Join(", ", wrong)}");
     }
 
     private void ShowsLastUpdate()
