@@ -60,7 +60,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.15.2)
+### What's new in this version (for 1.15.3)
 
 • Rememful now also starts on PCs that cannot read its icon, where it closed at once without a word.
 • Its window opens whenever you start it yourself.
