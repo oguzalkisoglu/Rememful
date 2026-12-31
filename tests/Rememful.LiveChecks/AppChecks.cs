@@ -103,6 +103,17 @@ internal sealed class AppChecks(string exe, string dir)
             Check.Same("one", box.Text, "the arrow keys and Enter paste the third item into the window the user came from");
             await Check.Until(() => Summary().StartsWith("one"));
             Check.Same("one, two, Image", Summary(), "the pasted item moves to the top and is not recorded twice");
+
+            // Without the hotkey, as from the Start menu: it has to know by itself where the user was.
+            box.Clear();
+            target.Activate();
+            await Check.Until(() => Screen.ForegroundProcess() == Environment.ProcessId, 1500);
+            await Start().WaitForExitAsync();
+            await Check.Until(() => Screen.ForegroundProcess() == _app.Id, 3000);
+            await Task.Delay(300);
+            if (Screen.ForegroundProcess() == _app.Id) await Screen.PressAsync(0x0D);
+            await Check.Until(() => box.Text != "", 2000);
+            Check.Same("one", box.Text, "opened without the hotkey, it pastes into the window used last");
         }
         target.Close();
     }

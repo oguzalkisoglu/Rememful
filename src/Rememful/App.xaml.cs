@@ -19,6 +19,7 @@ public partial class App : Application
     private Settings _settings = new();
     private HistoryStore _store = null!;
     private MessageWindow _messages = null!;
+    private LastWindow _lastWindow = null!;
     private PopupWindow _popup = null!;
     private Forms.NotifyIcon _tray = null!;
     private Forms.ToolStripMenuItem _pauseItem = null!;
@@ -46,7 +47,7 @@ public partial class App : Application
             return;
         }
         ThreadPool.RegisterWaitForSingleObject(_showSignal,
-            (_, _) => Dispatcher.BeginInvoke(() => _popup?.Open(pasteTarget: 0)), null, Timeout.Infinite, false);
+            (_, _) => Dispatcher.BeginInvoke(() => _popup?.Open(_lastWindow.Get())), null, Timeout.Infinite, false);
 
         int dirArg = Array.IndexOf(e.Args, "--data-dir");
         _dataDir = dirArg >= 0 && dirArg + 1 < e.Args.Length
@@ -79,6 +80,7 @@ public partial class App : Application
 
         DraggedImages.CleanUp(DraggedImages.Lifetime);
         _popup = new PopupWindow(_store, _settings);
+        _lastWindow = new LastWindow();
         _popup.PasteRequested += async (items, plain, target) => await PasteAsync(items, plain, target);
 
         _popup.PauseToggled += TogglePause;
@@ -109,7 +111,7 @@ public partial class App : Application
         {
             if (_popup.TourOpen && _popup.IsActive) _popup.Tour.KeysPressed();
             else if (_popup.IsVisible && _popup.IsActive) _popup.Hide();
-            else _popup.Open(Native.GetForegroundWindow());
+            else _popup.Open(_lastWindow.Get());
         };
         RegisterStartupHotkey();
         if (_settings.TourSeen == false) _popup.OpenTour(); // not earlier: it shows the keys
@@ -222,7 +224,7 @@ public partial class App : Application
     {
         _pauseItem = new Forms.ToolStripMenuItem("Pause recording", null, (_, _) => TogglePause());
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open history", null, (_, _) => _popup.Open(pasteTarget: 0));
+        menu.Items.Add("Open history", null, (_, _) => _popup.Open(_lastWindow.Get()));
         menu.Items.Add(_pauseItem);
         menu.Items.Add("Clear all…", null, (_, _) => ConfirmClear());
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -234,7 +236,7 @@ public partial class App : Application
             Icon = TrayIcon.Load(() => GetResourceStream(new Uri("pack://application:,,,/app.ico")).Stream, Forms.SystemInformation.SmallIconSize),
             ContextMenuStrip = menu, Visible = true,
         };
-        _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) _popup.Open(pasteTarget: 0); };
+        _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) _popup.Open(_lastWindow.Get()); };
         UpdateTray();
     }
 
@@ -341,6 +343,7 @@ public partial class App : Application
         {
             SystemEvents.UserPreferenceChanged -= OnWindowsPreferenceChanged;
             _messages.Dispose();
+            _lastWindow.Dispose();
             SaveHistory();
             _tray.Dispose();
         }

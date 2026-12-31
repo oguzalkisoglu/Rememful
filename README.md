@@ -74,7 +74,7 @@ tray icon's tooltip shows the current ones.
 | Esc | Close |
 | Back button of the mouse | In the settings: save and go back to the list |
 
-Opened from the tray icon, the list copies the item instead of pasting it. Right-click the tray
+Opened from the tray icon or the Start menu, the list pastes too: into the window you used last. Right-click the tray
 icon to pause recording, clear the history, or change settings.
 
 ### The list
@@ -177,8 +177,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.14.5
-    git push origin main v1.14.5
+    git tag v1.15.1
+    git push origin main v1.15.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 
