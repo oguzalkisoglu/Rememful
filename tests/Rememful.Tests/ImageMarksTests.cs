@@ -57,6 +57,19 @@ public class ImageMarksTests
         Assert.Equal(before[1, 1], box[1, 1]);
     }
 
+    [Fact]
+    public void Every_colour_is_drawn_as_chosen_and_can_be_seen_against_its_edge()
+    {
+        var image = new ImageMarks(Picture(600, 400));
+        for (int i = 0; i < ImageMarks.Colours.Count; i++)
+        {
+            var (name, fill, edge) = ImageMarks.Colours[i];
+            Assert.Equal(fill.Color, Read(image.Render([new Mark(MarkTool.Arrow, new(100, 200), new(500, 200), i)]))[300, 200]);
+            Assert.Equal(fill.Color, Read(image.Render([new Mark(MarkTool.Box, new(100, 100), new(500, 300), i)]))[300, 100]);
+            Assert.True(Theme.Contrast(fill.Color, edge.Color) > 2.4, name);
+        }
+    }
+
     [Theory]
     [InlineData(40, 30, 240, 54)]
     [InlineData(-20, -20, 500, 400)]

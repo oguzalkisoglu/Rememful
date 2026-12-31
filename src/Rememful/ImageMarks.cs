@@ -6,13 +6,22 @@ namespace Rememful;
 
 internal enum MarkTool { Arrow, Box, Blur }
 
-/// <summary>One mark on an image, from where the mouse was pressed to where it was let go, in pixels of the image.</summary>
-internal sealed record Mark(MarkTool Tool, Point From, Point To);
+/// <summary>One mark on an image, from where the mouse was pressed to where it was let go, in pixels of the image. A blurred area has no colour of its own.</summary>
+internal sealed record Mark(MarkTool Tool, Point From, Point To, int Colour = 0);
 
 /// <summary>An image and how marks look on it. The window and the finished image use the same drawing, so they cannot differ.</summary>
 internal sealed class ImageMarks
 {
-    private static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x1F, 0x44)), White = Brushes.White;
+    /// <summary>Easy to tell apart, and each can be seen on a light and on a dark image together with its edge.</summary>
+    public static readonly IReadOnlyList<(string Name, SolidColorBrush Fill, SolidColorBrush Edge)> Colours =
+    [
+        ("Red", Frozen(Color.FromRgb(0xFF, 0x1F, 0x44)), Brushes.White),
+        ("Orange", Frozen(Color.FromRgb(0xFF, 0x7A, 0x00)), Brushes.White),
+        ("Yellow", Frozen(Color.FromRgb(0xFF, 0xE6, 0x00)), Frozen(Color.FromRgb(0x20, 0x20, 0x20))), // white around it could not be seen
+        ("Green", Frozen(Color.FromRgb(0x00, 0xB8, 0x4A)), Brushes.White),
+        ("Blue", Frozen(Color.FromRgb(0x0A, 0x84, 0xFF)), Brushes.White),
+        ("Purple", Frozen(Color.FromRgb(0xB0, 0x26, 0xFF)), Brushes.White),
+    ];
     private readonly byte[] _pixels; // blue, green, red, alpha
 
     public BitmapSource Source { get; }
@@ -82,16 +91,17 @@ internal sealed class ImageMarks
         double edge = Math.Max(1, Thickness / 3);
         foreach (var mark in marks)
         {
+            var (_, fill, around) = Colours[mark.Colour];
             if (mark.Tool == MarkTool.Box)
             {
                 var box = new Rect(mark.From, mark.To);
-                d.DrawRoundedRectangle(null, new Pen(White, Thickness + 2 * edge), box, Thickness, Thickness);
-                d.DrawRoundedRectangle(null, new Pen(Red, Thickness), box, Thickness, Thickness);
+                d.DrawRoundedRectangle(null, new Pen(around, Thickness + 2 * edge), box, Thickness, Thickness);
+                d.DrawRoundedRectangle(null, new Pen(fill, Thickness), box, Thickness, Thickness);
             }
             else if (mark.Tool == MarkTool.Arrow && ArrowOf(mark) is { } arrow)
             {
-                d.DrawGeometry(null, new Pen(White, 2 * edge) { LineJoin = PenLineJoin.Round }, arrow);
-                d.DrawGeometry(Red, null, arrow);
+                d.DrawGeometry(null, new Pen(around, 2 * edge) { LineJoin = PenLineJoin.Round }, arrow);
+                d.DrawGeometry(fill, null, arrow);
             }
         }
     }

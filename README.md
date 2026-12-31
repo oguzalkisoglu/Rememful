@@ -94,8 +94,8 @@ icon to pause recording, clear the history, or change settings.
 - The **Open** button never starts a program or a script. It shows those in their folder instead.
 - **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
   stays as it is.
-- **Edit** on an image opens it in its own window. Choose Arrow, Box or Blur and drag on the image; Ctrl+Z takes back the last
-  mark, Enter pastes, and Esc goes back to the list. The marked image becomes a new item in full size, and the original stays
+- **Edit** on an image opens it in its own window. Choose Arrow, Box or Blur and drag on the image. Arrows and boxes have six
+  colours: click one, or press 1 to 6. Ctrl+Z takes back the last mark, Enter pastes, and Esc goes back to the list. The marked image becomes a new item in full size, and the original stays
   as it is. Blurred parts are replaced by large blocks of rough colour, so they cannot be recovered from the new image.
 - Pinned items stay in their place in All, and are also listed under Pinned.
 - Drag an item into another program, a mail or a folder. The original stays where it is. Texts and links go where you can
@@ -187,8 +187,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.18.1
-    git push origin main v1.18.1
+    git tag v1.18.2
+    git push origin main v1.18.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

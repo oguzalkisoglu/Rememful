@@ -1181,7 +1181,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         var view = Inside(editor).OfType<Viewbox>().Single();
         var paste = Inside(editor).OfType<Button>().Single(b => b.Content is "Paste" or "Copy");
         var picture = view.TransformToAncestor(editor).TransformBounds(new Rect(view.RenderSize));
-        var tools = Inside(editor).OfType<RadioButton>().ToList();
+        var tools = Inside(editor).OfType<RadioButton>().Where(t => t.GroupName == "Tools").ToList();
         Check.That(tools.Count == 3 && tools.All(t => t.IsVisible && picture.Top >= t.TranslatePoint(new Point(0, t.ActualHeight), editor).Y)
             && picture.Bottom <= paste.TranslatePoint(new Point(), editor).Y && picture.Width > 100, "the tools are above the image and the buttons below it");
         var chosen = Inside(tools.Single(t => t.IsChecked == true)).OfType<TextBlock>().Single();
@@ -1198,6 +1198,27 @@ internal sealed class WindowChecks(string dir, bool onScreen)
             editor.End();
         }
         double w = _image.Width, h = _image.Height;
+        var dots = Inside(editor).OfType<RadioButton>().Where(t => t.GroupName == "Colours").ToList();
+        var undo = Inside(editor).OfType<Button>().Single(b => b.Content is "Undo");
+        Check.That(dots.Count == 6 && dots.All(c => c.IsVisible && c.ActualWidth >= 24) && dots[0].IsChecked == true, "six colours to choose from, red at first");
+        foreach (string font in new[] { "Cascadia Mono", "Verdana", "Segoe UI" })
+        {
+            editor.FontFamily = new FontFamily(font);
+            editor.UpdateLayout();
+            Check.That(undo.TranslatePoint(new Point(undo.ActualWidth, 0), editor).X <= editor.MinWidth - 20, $"everything fits in the narrowest window ({font})");
+        }
+        foreach (int i in new[] { 0, 1, 2, 3, 4, 5 })
+        {
+            dots[i].IsChecked = true;
+            Draw(i % 2, new(w * 0.2, h * 0.2), new(w * 0.8, h * 0.8));
+        }
+        Check.Same("0, 1, 2, 3, 4, 5", string.Join(", ", editor.Marks.Select(m => m.Colour)), "each mark keeps the colour it was drawn in");
+        double undoAt = undo.TranslatePoint(new Point(), editor).X;
+        tools[2].IsChecked = true;
+        editor.UpdateLayout();
+        Check.That(dots.All(c => !c.IsVisible) && undo.TranslatePoint(new Point(), editor).X == undoAt, "blur needs no colour, and nothing moves");
+        while (editor.Marks.Count > 0) editor.Undo();
+        dots[0].IsChecked = true;
         Draw(0, new(w * 0.1, h * 0.9), new(w * 0.5, h * 0.5));
         Draw(1, new(w * 0.9, h * 0.9), new(w * 0.6, h * 0.6));
         Draw(2, new(-50, -50), new(w * 0.4, h * 0.4));
@@ -1222,7 +1243,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         {
             var words = string.Join(' ', (await TextRecognizer.ReadWordsAsync(original)).Select(x => x.Text));
             editor = await OpenAsync();
-            tools = Inside(editor).OfType<RadioButton>().ToList();
+            tools = Inside(editor).OfType<RadioButton>().Where(t => t.GroupName == "Tools").ToList();
             Draw(2, new(0, 0), new(w, h));
             await editor.FinishAsync();
             var left = string.Join(' ', (await TextRecognizer.ReadWordsAsync(_store.LoadImage(pasted[^1])!)).Select(x => x.Text));
@@ -1234,12 +1255,12 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await editor.FinishAsync();
         Check.That(pasted[^1] == _image && _store.Items.Count == count + 1, "without a mark the image itself is pasted");
         editor = await OpenAsync();
-        tools = Inside(editor).OfType<RadioButton>().ToList();
+        tools = Inside(editor).OfType<RadioButton>().Where(t => t.GroupName == "Tools").ToList();
         Draw(1, new(1, 1), new(w, h));
         int before = pasted.Count;
         editor.Cancel();
         Check.That(_list.ImageEditor == null && _list.IsVisible && pasted.Count == before && _store.Items.Count == count + 1, "cancelling goes back to the list and keeps nothing");
-        ImageEditor.Chosen = MarkTool.Arrow;
+        (ImageEditor.Chosen, ImageEditor.ChosenColour) = (MarkTool.Arrow, 0);
         _store.Remove(made);
         _list.PasteRequested -= Note;
         await Task.Delay(100);

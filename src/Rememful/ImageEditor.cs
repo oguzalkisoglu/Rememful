@@ -16,6 +16,8 @@ namespace Rememful;
 internal sealed class ImageEditor : Window
 {
     private static MarkTool _lastTool = MarkTool.Arrow;
+    private static int _lastColour;
+    private readonly StackPanel _colours = new() { Orientation = Orientation.Horizontal, Margin = new(8, 0, 0, 0) };
     private readonly ImageMarks _image;
     private readonly MarkLayer _layer;
     private readonly List<Mark> _marks = [];
@@ -44,6 +46,9 @@ internal sealed class ImageEditor : Window
         tools.Children.Add(Tool(MarkTool.Arrow, "M1,13 L12,2 M5,2 L12,2 L12,9", "Drag to what you want to point at"));
         tools.Children.Add(Tool(MarkTool.Box, "M1,2.5 H13 V11.5 H1 Z", "Drag a frame around something"));
         tools.Children.Add(Tool(MarkTool.Blur, "M1,1 H5 V5 H1 Z M9,1 H13 V5 H9 Z M5,5 H9 V9 H5 Z M1,9 H5 V13 H1 Z M9,9 H13 V13 H9 Z", "Drag over what nobody should see. It cannot be recovered from the pasted image"));
+        for (int i = 0; i < ImageMarks.Colours.Count; i++) _colours.Children.Add(ColourDot(i));
+        tools.Children.Add(_colours);
+        ShowColours();
         _undo = new Button { Content = "Undo", FontSize = 13, Margin = new(10, 0, 0, 0), Focusable = false, IsEnabled = false, ToolTip = "Ctrl+Z" };
         _undo.Click += (_, _) => Undo();
         tools.Children.Add(_undo);
@@ -92,7 +97,7 @@ internal sealed class ImageEditor : Window
         icon.SetBinding(tool == MarkTool.Blur ? Shape.FillProperty : Shape.StrokeProperty, new Binding { Path = new PropertyPath(TextElement.ForegroundProperty), RelativeSource = RelativeSource.Self });
         button.SetResourceReference(StyleProperty, typeof(ToggleButton));
         AutomationProperties.SetName(button, tool.ToString());
-        button.Checked += (_, _) => { _lastTool = tool; Colour(); };
+        button.Checked += (_, _) => { _lastTool = tool; Colour(); ShowColours(); };
         button.Unchecked += (_, _) => Colour();
         Colour();
         return button;
@@ -101,6 +106,36 @@ internal sealed class ImageEditor : Window
         void Colour() => label.SetResourceReference(TextElement.ForegroundProperty,
             button.IsChecked == true ? "TextOnAccentFillColorPrimaryBrush" : "TextFillColorPrimaryBrush");
     }
+
+    private static readonly ControlTemplate DotTemplate = (ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
+        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="RadioButton">
+            <Grid Width="28" Height="28" Background="Transparent">
+                <Ellipse x:Name="Ring" Width="25" Height="25" StrokeThickness="2" Stroke="{DynamicResource TextFillColorPrimaryBrush}" Opacity="0" />
+                <Ellipse Width="17" Height="17" Fill="{TemplateBinding Background}" />
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.35" /></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="0.35" /></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        """);
+
+    private static RadioButton ColourDot(int index)
+    {
+        var (name, fill, _) = ImageMarks.Colours[index];
+        var dot = new RadioButton
+        {
+            Template = DotTemplate, Background = fill, ToolTip = $"{name} ({index + 1})", IsChecked = index == _lastColour, GroupName = "Colours",
+            MinWidth = 0, Padding = new(0), VerticalAlignment = VerticalAlignment.Center, FocusVisualStyle = null,
+        };
+        AutomationProperties.SetName(dot, name);
+        dot.Checked += (_, _) => _lastColour = index;
+        return dot;
+    }
+
+    /// <summary>A blurred area has no colour to choose. They keep their place, so nothing moves.</summary>
+    private void ShowColours() => _colours.Visibility = _lastTool == MarkTool.Blur ? Visibility.Hidden : Visibility.Visible;
 
     /// <summary>In the middle of the monitor that the other window is on, as large as the image needs and the screen allows.</summary>
     public void ShowNear(nint other)
@@ -121,10 +156,11 @@ internal sealed class ImageEditor : Window
     // ---- Drawing
 
     internal static MarkTool Chosen { get => _lastTool; set => _lastTool = value; }
+    internal static int ChosenColour { get => _lastColour; set => _lastColour = value; }
 
     private Point Inside(Point p) => new(Math.Clamp(p.X, 0, _image.Width), Math.Clamp(p.Y, 0, _image.Height));
 
-    internal void Begin(Point p) => _layer.Current = new Mark(_lastTool, Inside(p), Inside(p));
+    internal void Begin(Point p) => _layer.Current = new Mark(_lastTool, Inside(p), Inside(p), _lastTool == MarkTool.Blur ? 0 : _lastColour);
 
     internal void DrawTo(Point p)
     {
@@ -186,8 +222,15 @@ internal sealed class ImageEditor : Window
             case Key.Escape when _layer.IsMouseCaptured: _layer.ReleaseMouseCapture(); break; // only takes back what is being drawn
             case Key.Escape when !e.IsRepeat: Cancel(); break;
             case Key.Z when Keyboard.Modifiers == ModifierKeys.Control: Undo(); break;
+            case >= Key.D1 and <= Key.D6 when Keyboard.Modifiers == ModifierKeys.None: ChooseColour(e.Key - Key.D1); break;
+            case >= Key.NumPad1 and <= Key.NumPad6 when Keyboard.Modifiers == ModifierKeys.None: ChooseColour(e.Key - Key.NumPad1); break;
             default: e.Handled = false; break;
         }
+    }
+
+    private void ChooseColour(int index)
+    {
+        if (_colours.IsVisible) ((RadioButton)_colours.Children[index]).IsChecked = true;
     }
 
     private sealed class MarkLayer(ImageMarks image) : FrameworkElement

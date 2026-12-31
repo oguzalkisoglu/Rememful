@@ -62,9 +62,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.18.0)
+### What's new in this version (for 1.18.1)
 
-• Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes, or blur what nobody should see, then paste it. The original stays in the list.
+• Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes in six colours, or blur what nobody should see, then paste it. The original stays in the list.
 
 ### Search terms
 
