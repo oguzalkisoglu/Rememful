@@ -13,6 +13,9 @@ and the app makes no connections at all. The version from the Microsoft Store ne
 they are (so that search finds them), the name of the program you copied from, the
 names you give to items, and when. Files themselves are not stored, only where they are.
 
+**Text from the screen.** Only when you ask for it, the app takes one picture of your screen. It stays in memory until you have
+marked a part and its words have been read, and is never saved. The words become an item like any other text you copy.
+
 **Where.** In `%LOCALAPPDATA%\Rememful` on your PC. The history and images are encrypted for your Windows
 account. That protects them from other users of the PC and from someone who takes the disk. It does not
 protect them from programs that run under your own account. If something goes wrong, the error is written to `errors.log`

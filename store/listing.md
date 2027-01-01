@@ -48,6 +48,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 
 - Search everything you copied: text, links, images, files and folders
 - Finds words inside screenshots and marks them
+- Copy text from anywhere on the screen by dragging a box over it
 - Pins and names for what you use often
 - Paste several items at once
 - Hold Alt, press V until you reach the item, and let go to paste it
@@ -63,8 +64,9 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.19.2)
+### What's new in this version (for 1.20.0)
 
+• Copy text from anywhere on the screen: a video, a picture, an error window. Hold Alt, press V and then S, and drag a box over the text. It is read on your PC.
 • Hold and let go, like Alt+Tab: hold Alt and press V to open the list, and press V again to move down, or keep it pressed to run down faster and faster. Tab goes to the next category. Let go of Alt and the item is pasted.
 • Draw on images: right-click an image and choose Edit, or press Ctrl+E. Add arrows and boxes in six colours, or blur what nobody should see, then paste it. The original stays in the list.
 • Keep on screen: a button puts a text or an image on your screen as a small card. It stays in front of all windows until you close it. Drag it anywhere, and turn the mouse wheel on it to change its size.

@@ -90,6 +90,7 @@ public partial class PopupWindow : Window
         };
         Hold.LetGo += PasteHeld;
         Hold.CloseWanted += Hide;
+        Hold.ScreenWanted += () => _ = ReadScreenAsync();
         Hold.CategoryWanted += step =>
         {
             if (!CanChoose) { Hold.Cancel(); return; }
@@ -242,7 +243,7 @@ public partial class PopupWindow : Window
         var look = Look.Of(_settings.Look);
         ShowBars();
         ListPage.Margin = new(0, -36, 0, 0); // beside the buttons above
-        SearchArea.Margin = new(look.SearchInset, 8, 104, 0); // as high as the filters and the icons, and centred on the buttons
+        SearchArea.Margin = new(look.SearchInset, 8, 132, 0); // as high as the filters and the icons, and centred on the buttons
         // The search text starts exactly above the text of the items, and the icon above theirs.
         SearchBox.Padding = new(52 - look.SearchInset, 0, 10, 0);
         SearchHint.Margin = new(55 - look.SearchInset, 0, 0, 0);
@@ -508,7 +509,7 @@ public partial class PopupWindow : Window
         if (show) SettingsPage.Load(_settings);
         SettingsButton.ToolTip = show ? "Back to history" : "Settings";
         SettingsPage.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        ListPage.Visibility = PauseButton.Visibility = ClearButton.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        ListPage.Visibility = PauseButton.Visibility = ClearButton.Visibility = ScreenButton.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         Logo.Visibility = TitleText.Visibility = SettingsPage.Visibility; // the list needs no title
         if (show) SettingsPage.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         else SearchBox.Focus();
@@ -744,6 +745,7 @@ public partial class PopupWindow : Window
             case Key.Tab when (Keyboard.Modifiers & ~(ModifierKeys.Shift | ModifierKeys.Control)) == 0: // with Ctrl as in browsers
                 MoveFilter(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
                 break;
+            case Key.System when e.SystemKey == Key.S && Keyboard.Modifiers == ModifierKeys.Alt: if (!e.IsRepeat) _ = ReadScreenAsync(); break;
             case Key.K when item != null && Keyboard.Modifiers == ModifierKeys.Control: _ = KeepOnScreenAsync(item); break;
             case Key.O when item != null && Keyboard.Modifiers == ModifierKeys.Control: OpenItem(item); break;
             case Key.E when item != null && CanEdit(item) && Keyboard.Modifiers == ModifierKeys.Control: StartEditing(item); break;

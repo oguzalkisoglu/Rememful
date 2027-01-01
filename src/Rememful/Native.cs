@@ -168,6 +168,40 @@ internal static class Native
         SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, noMoveNoSizeNoActivate);
     }
 
+    private const int Cloaking = 13;
+
+    /// <summary>Takes a window off the screen at once, without the fading of hiding it. Returns false if it was not on it.</summary>
+    public static bool Cloak(nint window)
+    {
+        const int cloaked = 14;
+        if (DwmGetWindowAttribute(window, cloaked, out int already, sizeof(int)) == 0 && already != 0) return false;
+        int yes = 1;
+        if (DwmSetWindowAttribute(window, Cloaking, ref yes, sizeof(int)) != 0) return false;
+        for (int i = 0; i < 2; i++) DwmFlush(); // until the screen has been drawn without it
+        return true;
+    }
+
+    public static void Uncloak(nint window)
+    {
+        int no = 0;
+        DwmSetWindowAttribute(window, Cloaking, ref no, sizeof(int));
+    }
+
+    public static void Move(nint window, System.Windows.Point to)
+    {
+        const uint noSizeNoZOrderNoActivate = 0x15;
+        SetWindowPos(window, 0, (int)to.X, (int)to.Y, 0, 0, noSizeNoZOrderNoActivate);
+    }
+
+    /// <summary>The usable part of the monitor a point is on, in pixels.</summary>
+    public static System.Windows.Rect WorkAreaAt(System.Windows.Point p)
+    {
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfo(MonitorFromPoint(new POINT { X = (int)p.X, Y = (int)p.Y }, 2), ref info);
+        var r = info.rcWork;
+        return new(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+    }
+
     public static System.Windows.Point CursorPosition()
     {
         GetCursorPos(out var p);
@@ -313,5 +347,7 @@ internal static class Native
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(nint monitor, ref MONITORINFO info);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint hwnd, out RECT rect);
     [DllImport("user32.dll")] private static extern bool SetWindowPos(nint hwnd, nint after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
 }

@@ -30,6 +30,33 @@ public static class TextRecognizer
     public static async Task<string?> ReadAsync(byte[] png) => await RecogniseAsync(png) is var (result, _, _)
         ? string.Join(Environment.NewLine, result.Lines.Select(l => l.Text)) : null;
 
+    private const double QuickPixels = 8e6; // more takes longer without being read better
+    private static Task? _warm;
+
+    /// <summary>Windows needs a moment for the first image, so let it start before there is one.</summary>
+    public static void WarmUp() => _warm ??= Task.Run(async () =>
+    {
+        try { await ReadAsync(new byte[100 * 50 * 4], 100, 50); }
+        catch (Exception e) { ErrorLog.Write("text recognition", e); } // the real image shows what is wrong
+    });
+
+    /// <summary>The same for pixels in memory (4 bytes each), as fast as possible. Somebody is waiting for it.</summary>
+    public static async Task<string?> ReadAsync(byte[] pixels, int width, int height)
+    {
+        if (OcrEngine.TryCreateFromUserProfileLanguages() is not { } engine) return null;
+        double scale = Math.Min(Math.Clamp(Math.Sqrt(QuickPixels / width / height), 1, 2), (double)OcrEngine.MaxImageDimension / Math.Max(width, height));
+        if (scale != 1)
+        {
+            var source = System.Windows.Media.Imaging.BitmapSource.Create(width, height, 96, 96, System.Windows.Media.PixelFormats.Bgr32, null, pixels, width * 4);
+            var scaled = new System.Windows.Media.Imaging.TransformedBitmap(source, new System.Windows.Media.ScaleTransform(scale, scale));
+            (width, height) = (scaled.PixelWidth, scaled.PixelHeight);
+            pixels = new byte[width * height * 4];
+            scaled.CopyPixels(pixels, width * 4, 0);
+        }
+        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(pixels.AsBuffer(), BitmapPixelFormat.Bgra8, width, height, BitmapAlphaMode.Ignore);
+        return string.Join(Environment.NewLine, (await engine.RecognizeAsync(bitmap)).Lines.Select(l => l.Text));
+    }
+
     /// <summary>Every word with its place in the image; null when Windows has no recognition language installed.</summary>
     public static async Task<List<ImageWord>?> ReadWordsAsync(byte[] png) => await RecogniseAsync(png) is var (result, width, height)
         ? result.Lines.SelectMany(l => l.Words).Select(w => new ImageWord(w.Text, new System.Windows.Rect(

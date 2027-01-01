@@ -5,7 +5,7 @@ namespace Rememful;
 
 /// <summary>
 /// Like Alt+Tab: the keys open the list, each further press while Alt is still held moves down, and letting go pastes.
-/// Keeping both keys down runs down the list, faster and faster. Tab goes to the next category, Esc closes the list.
+/// Keeping both keys down runs down the list, faster and faster. Tab goes to the next category, S reads text on the screen, Esc closes the list.
 /// Letting go without having moved does nothing, so a single press opens the list as usual.
 /// </summary>
 /// <param name="catchKeys">Starts to get keys before Windows does, see <see cref="KeyCatcher"/>.</param>
@@ -44,6 +44,9 @@ internal sealed class HoldToChoose(Func<ModifierKeys, bool> isAnyDown, Func<Key,
     public event Action<int>? CategoryWanted;
 
     public event Action? CloseWanted;
+
+    /// <summary>S: copy text from the screen.</summary>
+    public event Action? ScreenWanted;
 
     /// <summary>The keys were pressed. Call it before the list opens: that takes a moment, and the user may let go meanwhile.</summary>
     public void Begin(ModifierKeys modifiers, Key key)
@@ -85,13 +88,14 @@ internal sealed class HoldToChoose(Func<ModifierKeys, bool> isAnyDown, Func<Key,
 
     private bool Take(Hold hold, Key key)
     {
-        if (_hold != hold || key is not (Key.Tab or Key.Escape) || !isAnyDown(hold.Modifiers)) return false;
+        if (_hold != hold || key is not (Key.Tab or Key.Escape or Key.S) || key == hold.Key || !isAnyDown(hold.Modifiers)) return false;
         // Shift cannot mean "back" if it is held all the time.
         int step = !hold.Modifiers.HasFlag(ModifierKeys.Shift) && isAnyDown(ModifierKeys.Shift) ? -1 : 1;
         _dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
             if (_hold != hold) return;
             if (key == Key.Escape) { CloseWanted?.Invoke(); return; }
+            if (key == Key.S) { ScreenWanted?.Invoke(); return; }
             hold.Choosing = true;
             RunAfter(Wait, hold);
             CategoryWanted?.Invoke(step);

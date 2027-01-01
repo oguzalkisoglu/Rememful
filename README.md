@@ -15,6 +15,7 @@ files you copy, and lets you search them and paste them again.
 
 - **Finds everything you copied:** text, links, images, files and folders, with a filter for each.
 - **Searches inside images:** finds the words in your screenshots and marks them in the picture.
+- **Copies text from anywhere on the screen:** drag a box over a video, a picture or an error window, and its words are copied.
 - **Pins:** keep what you use often. It is never dropped, and has its own filter.
 - **Names:** call an item "address", and typing that finds it first.
 - **Several at once:** pick a few items and paste them together.
@@ -60,6 +61,7 @@ tray icon's tooltip shows the current ones.
 | Key | Action |
 | --- | --- |
 | Hold Alt, press V again | Move down one item, or keep V pressed to run down faster and faster; letting go of Alt pastes it |
+| Alt+S, or the button beside the bin | Copy text from the screen: drag a box over it (Esc cancels) |
 | Tab or Shift+Tab, still holding Alt | Next or previous filter; Esc closes the list |
 | Type | Search |
 | Up / Down, or move the mouse | Choose an item |
@@ -94,6 +96,8 @@ icon to pause recording, clear the history, or change settings.
   Word, on one line, or without extra spaces. The item in the list stays as it is.
 - **Keep on screen** makes a small card of a text or an image. Drag it anywhere, turn the mouse wheel on it to change its
   size, and close it with the × that appears under the mouse. Cards are gone after a restart; the items stay in the list.
+- **Copy text from the screen** works for text that cannot be selected. Hold Alt, press V and then S, and drag a box. The words are
+  copied and are the first item in the list. They are read on your PC, in the language named under Search, and small or blurry text can be misread.
 - The **Open** button never starts a program or a script. It shows those in their folder instead.
 - **Edit** opens a text so that you can change it before pasting. The changed text becomes a new item, and the original
   stays as it is.
@@ -190,8 +194,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.19.3
-    git push origin main v1.19.3
+    git tag v1.20.1
+    git push origin main v1.20.1
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

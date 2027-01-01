@@ -129,7 +129,7 @@ public partial class App : Application
         _store.Changed += () => _ = imageText.RunAsync();
         _ = imageText.RunAsync(); // images from before this existed
 
-        if (dirArg < 0 && !StoreVersion.IsRunning) _ = Updater.RunAsync(() => _settings.UpdateAutomatically, () => _popup.IsVisible || _popup.Cards.Open.Count > 0 || _popup.ImageEditor != null, Shutdown);
+        if (dirArg < 0 && !StoreVersion.IsRunning) _ = Updater.RunAsync(() => _settings.UpdateAutomatically, () => _popup.IsVisible || _popup.Cards.Open.Count > 0 || _popup.ImageEditor != null || _popup.Selection != null, Shutdown);
         _started = true;
     }
 

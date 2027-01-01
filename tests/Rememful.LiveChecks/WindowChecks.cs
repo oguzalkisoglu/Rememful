@@ -77,6 +77,7 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         await OpensAsync();
         await KeepsOnScreenAsync();
         await DrawsOnImagesAsync();
+        await ReadsTheScreenAsync();
         await LongLinksAsync();
         OpensInTheCentre();
         DragsOut();
@@ -1567,6 +1568,61 @@ internal sealed class WindowChecks(string dir, bool onScreen)
         Leave(Thumbnail);
         await Task.Delay(700);
         search.Clear();
+    }
+
+    /// <summary>With a picture made here in place of the real screen, and without the real clipboard.</summary>
+    private async Task ReadsTheScreenAsync()
+    {
+        var (take, put) = (_list.TakePicture, _list.PutOnClipboard);
+        var copied = new List<string>();
+        var screen = new ScreenPicture(PictureOfText(), new Rect(0, 0, 640, 200));
+        _list.TakePicture = () => screen;
+        _list.PutOnClipboard = data => copied.Add(data.GetText());
+        _list.PreparingScreen = w => { w.ShowActivated = false; if (!onScreen) Screen.MakeInvisible(w); };
+        async Task Open() { _list.Prepare(); _list.Show(); await Task.Delay(100); _ = _list.ReadScreenAsync(); await Task.Delay(100); }
+        int before = _store.Items.Count;
+
+        await Open();
+        var selection = _list.Selection!;
+        Check.That(!_list.IsVisible && selection.IsVisible, "the list makes room for the picture of the screen");
+        var place = Screen.BoundsOf(Screen.HandleOf(selection));
+        Check.Same(new Int32Rect(0, 0, 640, 200), place, "it covers exactly the whole screen");
+        selection.Start(new Point(100, 100));
+        selection.DragTo(new Point(102, 101));
+        selection.LetGo();
+        Check.That(!selection.Chosen.IsCompleted, "a mere click does not end it");
+
+        var clock = Stopwatch.StartNew();
+        selection.Start(new Point(320, 84)); // from the bottom right, around the first line only
+        selection.DragTo(new Point(24, 50));
+        selection.LetGo();
+        bool noted = await Check.Until(() => _list.Note != null, 3000);
+        Check.That(noted && clock.ElapsedMilliseconds < 1000, $"the text is there at once ({clock.ElapsedMilliseconds} ms)");
+        Check.Same("Invoice number 48213", copied.SingleOrDefault(), "only the text in the box is copied");
+        Check.That(_store.Items.Count == before + 1 && _store.Items[0].Text == "Invoice number 48213", "and it is the first item in the list");
+        Check.That(!selection.IsVisible && _list.Selection == null, "the picture is gone");
+
+        await Open();
+        Check.That(_list.Note == null, "the note makes room too");
+        _list.Selection!.Start(new Point(500, 5));
+        _list.Selection.DragTo(new Point(620, 40));
+        _list.Selection.LetGo();
+        Check.That(await Check.Until(() => _list.Note != null, 3000) && copied.Count == 1, "a box without text copies nothing and says so");
+        Check.That(await Check.Until(() => _list.Note == null, 6000), "the note goes away by itself");
+
+        await Open();
+        _list.Selection!.Finish(null);
+        await Task.Delay(100);
+        Check.That(_list.Selection == null && _list.Note == null && copied.Count == 1, "giving up does nothing");
+
+        _list.Prepare();
+        _list.Show();
+        _list.TakePicture = () => throw new System.ComponentModel.Win32Exception(5);
+        await _list.ReadScreenAsync();
+        Check.That(_list.IsVisible && _list.Selection == null, "if Windows does not allow the picture, the list stays");
+        (_list.TakePicture, _list.PutOnClipboard, _list.PreparingScreen) = (take, put, null);
+        _store.Remove(_store.Items[0]);
+        await Task.Delay(200);
     }
 
     private static BitmapSource PictureOfText()
