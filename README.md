@@ -194,8 +194,8 @@ formats may be lost.
 
 Raise `<Version>` in `src/Rememful/Rememful.csproj`, commit, and push a tag with the same number:
 
-    git tag v1.20.1
-    git push origin main v1.20.1
+    git tag v1.20.2
+    git push origin main v1.20.2
 
 GitHub then tests, packs and publishes it, and installed copies update themselves.
 

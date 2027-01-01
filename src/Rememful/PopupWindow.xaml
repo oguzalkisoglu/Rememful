@@ -151,8 +151,12 @@
                     Click="OnPauseClick" />
             <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE74D;"
                     ToolTip="Clear all" AutomationProperties.Name="Clear all" Click="OnClearClick" />
-            <Button x:Name="ScreenButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE8FE;"
-                    ToolTip="Copy text from the screen (Alt+S)" AutomationProperties.Name="Copy text from the screen" Click="OnReadScreenClick" />
+            <Button x:Name="ScreenButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                    ToolTip="Copy text from the screen (Alt+S)" AutomationProperties.Name="Copy text from the screen" Click="OnReadScreenClick">
+                <Path Width="14" Height="14" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      Data="M0.6,3.6 V0.6 H3.6 M10.4,0.6 H13.4 V3.6 M13.4,10.4 V13.4 H10.4 M3.6,13.4 H0.6 V10.4 M4.2,4.4 H9.8 M7,4.4 V10" />
+            </Button>
             <TextBlock x:Name="TitleText" Text="Settings" Visibility="Collapsed" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
         </DockPanel>
 

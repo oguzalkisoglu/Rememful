@@ -59,7 +59,12 @@ public partial class PopupWindow
         var near = new Rect(picture.Bounds.X + box.X, picture.Bounds.Y + box.Y, box.Width, box.Height);
         string? text;
         try { text = await Task.Run(() => { var (pixels, width, height) = picture.Cut(box); return TextRecognizer.ReadAsync(pixels, width, height); }); }
-        catch (Exception e) when (e is COMException or ArgumentException) { ErrorLog.Write("reading the screen", e); text = ""; }
+        catch (Exception e) // whatever it is, the user is waiting for an answer
+        {
+            ErrorLog.Write("reading the screen", e);
+            ShowNote("The text could not be read", null, near);
+            return;
+        }
         if (string.IsNullOrWhiteSpace(text))
         {
             ShowNote(text == null ? "Windows cannot read text in your language" : "No text found there",
