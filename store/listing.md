@@ -64,7 +64,7 @@ Finds everything you copied, even the words inside your screenshots. Private, en
 - Items you no longer use can delete themselves
 - Dark and light mode, three looks, in the colour you like
 
-### What's new in this version (for 1.20.1)
+### What's new in this version (for 1.20.4)
 
 • Copy text from anywhere on the screen: a video, a picture, an error window. Hold Alt, press V and then S, and drag a box over the text. It is read on your PC.
 • Hold and let go, like Alt+Tab: hold Alt and press V to open the list, and press V again to move down, or keep it pressed to run down faster and faster. Tab goes to the next category. Let go of Alt and the item is pasted.
